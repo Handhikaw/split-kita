@@ -127,12 +127,16 @@
   async function syncPayment(oldId?: number | null) {
     if (!bill || payerId == null) return
     try {
-      await recordPaymentApi(publicId, {
-        expense_id: bill.expenseId,
-        participant_id: payerId,
-        ...(oldId != null && oldId !== payerId ? { old_participant_id: oldId } : {}),
-        amount: bill.totalAmount
-      })
+      await recordPaymentApi(
+        publicId,
+        {
+          expense_id: bill.expenseId,
+          participant_id: payerId,
+          ...(oldId != null && oldId !== payerId ? { old_participant_id: oldId } : {}),
+          amount: bill.totalAmount
+        },
+        currency
+      )
       await load(false)
     } catch {
       toastStore.show('✓ Tersimpan, tapi pencatatan pembayaran gagal')
@@ -175,6 +179,7 @@
             quantity: patch.quantity,
             participants: draft?.assignees ?? []
           },
+          currency,
           claimedOrUndefined()
         )
         drafts = drafts.filter((d) => d.id !== id)
@@ -186,7 +191,7 @@
       return
     }
     try {
-      await updateExpenseItemApi(publicId, bill.expenseId, id, patch, claimedOrUndefined())
+      await updateExpenseItemApi(publicId, bill.expenseId, id, patch, currency, claimedOrUndefined())
       await refreshAfterTotalChange()
     } catch (e) {
       toastStore.show(toUserMessage(e))
@@ -221,6 +226,7 @@
         bill.expenseId,
         id,
         { participants: has ? item.assignees.filter((x) => x !== pid) : [...item.assignees, pid] },
+        currency,
         claimedOrUndefined()
       )
       await load(false)
@@ -241,6 +247,7 @@
         bill.expenseId,
         id,
         { participants: allIds() },
+        currency,
         claimedOrUndefined()
       )
       await load(false)
@@ -270,7 +277,13 @@
     if (!bill) return
     const key = field === 'discount' ? 'discount' : field === 'tax' ? 'tax' : 'charge'
     try {
-      await updateExpenseApi(publicId, bill.expenseId, { [key]: value ?? 0 }, claimedOrUndefined())
+      await updateExpenseApi(
+        publicId,
+        bill.expenseId,
+        { [key]: value ?? 0 },
+        currency,
+        claimedOrUndefined()
+      )
       await refreshAfterTotalChange()
     } catch (e) {
       toastStore.show(toUserMessage(e))
@@ -366,6 +379,7 @@
           publicId,
           (bill as SplitBillView).expenseId,
           { name: it.name, price: it.price, quantity: it.qty, participants: [] },
+          currency,
           claimedOrUndefined()
         )
       }
@@ -374,7 +388,13 @@
       if (result.serviceCharge > 0 && bill.serviceCharge === 0) fills.charge = result.serviceCharge
       if (result.discount > 0 && bill.discount === 0) fills.discount = result.discount
       if (Object.keys(fills).length > 0) {
-        await updateExpenseApi(publicId, (bill as SplitBillView).expenseId, fills, claimedOrUndefined())
+        await updateExpenseApi(
+          publicId,
+          (bill as SplitBillView).expenseId,
+          fills,
+          currency,
+          claimedOrUndefined()
+        )
       }
       showOcrModal = false
       await refreshAfterTotalChange()

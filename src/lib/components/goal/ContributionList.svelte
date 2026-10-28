@@ -10,10 +10,12 @@
     contributions: GoalContribution[]
     participants: GoalParticipant[]
     currency?: string
+    readOnly?: boolean
     onDelete: (id: number) => void
   }
 
-  let { contributions, participants, currency = 'IDR', onDelete }: Props = $props()
+  let { contributions, participants, currency = 'IDR', readOnly = false, onDelete }: Props =
+    $props()
 
   const gradById = $derived(new Map(participants.map((p) => [p.id, p.grad])))
   const newestFirst = $derived([...contributions].reverse())
@@ -49,14 +51,16 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        onclick={() => onDelete(c.id)}
-        class="w-7 h-7 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
-        aria-label="Hapus kontribusi {c.name}"
-      >
-        <Icon icon={Trash2} size={13} strokeWidth={1.75} />
-      </button>
+      {#if !readOnly}
+        <button
+          type="button"
+          onclick={() => onDelete(c.id)}
+          class="w-7 h-7 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
+          aria-label="Hapus kontribusi {c.name}"
+        >
+          <Icon icon={Trash2} size={13} strokeWidth={1.75} />
+        </button>
+      {/if}
     </div>
   {/each}
 </div>

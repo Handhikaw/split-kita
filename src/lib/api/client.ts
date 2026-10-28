@@ -50,7 +50,14 @@ async function doFetch<T>(path: string, opts: FetchOptions): Promise<T> {
   })
 
   if (!res.ok) {
-    throw new ApiError(res.status, `Request gagal (${res.status})`)
+    let message = `Request gagal (${res.status})`
+    try {
+      const body = (await res.json()) as { message?: string }
+      if (body?.message) message = body.message
+    } catch {
+      // body bukan JSON (mis. proxy error) — pakai pesan default.
+    }
+    throw new ApiError(res.status, message)
   }
 
   // Beberapa endpoint (join, delete) me-return body kosong.

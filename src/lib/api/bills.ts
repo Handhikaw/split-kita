@@ -12,6 +12,9 @@ export interface MyBillDto {
   /** Net saya (minor-int string). Null = saya bukan peserta. */
   my_net: string | null
   member_count: number
+  /** Khusus goal; null/absent untuk split/group. */
+  target_amount?: string
+  collected_amount?: string
   updated_at: string
 }
 

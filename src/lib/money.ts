@@ -22,7 +22,12 @@ const KNOWN: Record<string, CurrencyMeta> = {
   MYR: { decimals: 2, locale: 'ms-MY', symbol: 'RM' },
   EUR: { decimals: 2, locale: 'de-DE', symbol: '€' },
   GBP: { decimals: 2, locale: 'en-GB', symbol: '£' },
-  JPY: { decimals: 0, locale: 'ja-JP', symbol: '¥' }
+  JPY: { decimals: 0, locale: 'ja-JP', symbol: '¥' },
+  THB: { decimals: 2, locale: 'th-TH', symbol: '฿' },
+  AUD: { decimals: 2, locale: 'en-AU', symbol: 'A$' },
+  CAD: { decimals: 2, locale: 'en-CA', symbol: 'C$' },
+  CNY: { decimals: 2, locale: 'zh-CN', symbol: '¥' },
+  KRW: { decimals: 0, locale: 'ko-KR', symbol: '₩' }
 }
 
 export function currencyMeta(code: string): CurrencyMeta {
@@ -97,16 +102,9 @@ export function formatMoney(minor: number | null | undefined, currency = 'IDR'):
   return `${symbol}${grouped}`
 }
 
-/** Minor int -> string backend ("1500000", "1050"). */
-export function toBackendAmount(minor: number): string {
-  return String(Math.round(minor))
-}
-
 /**
  * Minor int -> string major sesuai kontrak `money.FromString` backend
- * (IDR "150000", USD "10.50"). Dipakai endpoint yang mem-parse string
- * sebagai major unit (patungan); beda dari `toBackendAmount` yang
- * mengirim minor int.
+ * (IDR "150000", USD "10.50").
  */
 export function toBackendMajor(minor: number, currency = 'IDR'): string {
   const { decimals } = currencyMeta(currency)

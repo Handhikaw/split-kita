@@ -43,6 +43,10 @@ const STYLES: Record<string, ActionStyle> = {
     color: 'bg-pink-400',
     text: (a, t, m) => (m ? [a, ' membuat patungan ', t, ` ${m}`] : [a, ' membuat patungan ', t])
   },
+  UPDATE_GOAL_BILL: {
+    color: 'bg-sky-400',
+    text: (a, t) => (t ? [a, ' mengubah patungan ', t] : [a, ' mengubah patungan'])
+  },
   ADD_CONTRIBUTION: {
     color: 'bg-green-400',
     text: (a, t, m) => (m ? [a, ' menambahkan kontribusi ', t, ` ${m}`] : [a, ' menambahkan kontribusi'])

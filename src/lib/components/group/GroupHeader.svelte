@@ -23,6 +23,8 @@
     itemCount?: number
     /** Kata satuan item ("item" / "transaksi" / "kontribusi"). */
     unitLabel?: string
+    /** Bill read-only (expired): sembunyikan tambah anggota. */
+    readOnly?: boolean
   }
 
   let {
@@ -34,7 +36,8 @@
     code = '',
     titleIcon = Palmtree,
     itemCount = 0,
-    unitLabel = 'item'
+    unitLabel = 'item',
+    readOnly = false
   }: Props = $props()
 </script>
 
@@ -82,7 +85,12 @@
     use:fadeX
   >
     {#each participants as p (p.id)}
-      <button type="button" onclick={() => onSelect(p.id)} class="flex flex-col items-center gap-1.5 flex-shrink-0">
+      <button
+        type="button"
+        onclick={() => onSelect(p.id)}
+        disabled={readOnly}
+        class="flex flex-col items-center gap-1.5 flex-shrink-0 disabled:opacity-60"
+      >
         <Avatar name={p.name} grad={p.grad} size="lg" active={activeId === p.id} />
         <span class="text-[10px] font-medium text-sk-text2">
           {p.name.length > 5 ? p.name.slice(0, 5) + '…' : p.name}
@@ -91,7 +99,8 @@
     {/each}
 
 
-    <button type="button" onclick={onAddClick} class="flex flex-col items-center gap-1.5 flex-shrink-0">
+    {#if !readOnly}
+      <button type="button" onclick={onAddClick} class="flex flex-col items-center gap-1.5 flex-shrink-0">
         <div
           class="w-11 h-11 rounded-full shrink-0 border-2 border-dashed border-sk-border flex items-center justify-center text-sk-text3 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-200"
           title="Tambah anggota"
@@ -103,6 +112,7 @@
           Add
         </span>
       </button>
+    {/if}
 
   </div>
 </header>

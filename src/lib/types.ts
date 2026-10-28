@@ -3,7 +3,19 @@ import { BedDouble, Car, Compass, Fuel, Package, ShoppingBag, Ticket, UtensilsCr
 
 export type BillType = 'split' | 'group' | 'goal'
 
-export type Currency = 'IDR' | 'USD' | 'SGD' | 'MYR' | 'EUR' | 'GBP' | 'JPY' | 'OTHER'
+export type Currency =
+  | 'IDR'
+  | 'USD'
+  | 'SGD'
+  | 'MYR'
+  | 'EUR'
+  | 'GBP'
+  | 'JPY'
+  | 'THB'
+  | 'AUD'
+  | 'CAD'
+  | 'CNY'
+  | 'KRW'
 
 export interface Participant {
   id: number

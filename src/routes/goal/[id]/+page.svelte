@@ -4,12 +4,13 @@
   import GoalProgress from '$lib/components/goal/GoalProgress.svelte'
   import ContributionList from '$lib/components/goal/ContributionList.svelte'
   import ContributionModal from '$lib/components/goal/ContributionModal.svelte'
+  import GoalEditModal from '$lib/components/goal/GoalEditModal.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
   import SplitShareModal from '$lib/components/split/SplitShareModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { Plus, TriangleAlert, RotateCw, UserRoundPlus, Target, Share2 } from 'lucide-svelte'
+  import { Plus, TriangleAlert, RotateCw, UserRoundPlus, Target, Share2, Pencil } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
   import { formatMoney } from '$lib/money'
   import { ApiError, toUserMessage } from '$lib/api/client'
@@ -18,6 +19,7 @@
     deleteContributionApi,
     getGoalBill,
     mapGoalBill,
+    updateGoalBillApi,
     type GoalBillView
   } from '$lib/api/goal'
   import {
@@ -77,6 +79,7 @@
 
   // ── Local UI state ──
   let showContributionModal = $state(false)
+  let showEditModal = $state(false)
   let showParticipantModal = $state(false)
   let showClaimModal = $state(false)
   let showShareModal = $state(false)
@@ -90,28 +93,55 @@
   const collected = $derived(bill?.totalCollected ?? 0)
   const remaining = $derived(bill?.remaining ?? 0)
   const percent = $derived(target > 0 ? Math.min(100, Math.round((collected / target) * 100)) : 0)
-  const isExpired = $derived.by(() => {
-    if (!bill) return false
-    if (bill.status !== 'ACTIVE') return true
-    return bill.expiredAt ? new Date(bill.expiredAt).getTime() < Date.now() : false
-  })
+  const readOnly = $derived(bill?.readOnly ?? false)
+  const premium = $derived(bill?.plan === 'premium')
+  const maxParticipants = $derived(bill?.limits.maxParticipants ?? 0)
+  const participantLimitReached = $derived(
+    maxParticipants > 0 && participants.length >= maxParticipants
+  )
+  const isExpired = $derived(readOnly)
 
   const claimedId = $derived.by(() => {
     void identityRev
     return getClaimedParticipant(publicId)
   })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
+  const claimedParticipant = $derived(participants.find((p) => p.id === claimedId))
+  const isOwner = $derived(claimedParticipant?.isOwner ?? false)
   const shareUrl = $derived(typeof window !== 'undefined' ? window.location.href : '')
 
-  // Auto-buka claim: ada peserta + belum klaim + belum di-dismiss.
+  // Auto-buka claim: ada peserta + belum klaim + belum di-dismiss + belum expired.
   $effect(() => {
-    if (!loading && bill && participants.length > 0 && claimedId == null && !claimDismissed) {
+    if (
+      !loading &&
+      bill &&
+      !isExpired &&
+      participants.length > 0 &&
+      claimedId == null &&
+      !claimDismissed
+    ) {
       showClaimModal = true
     }
   })
 
+  function openParticipants() {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
+    showParticipantModal = true
+  }
+
   async function handleAddContribution(participantId: number, amount: number, note: string) {
     if (!bill) return
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis')
+      return
+    }
     try {
       await addContributionApi(
         publicId,
@@ -132,6 +162,10 @@
   }
 
   async function handleDeleteContribution(id: number) {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis')
+      return
+    }
     if (typeof window !== 'undefined' && !window.confirm('Hapus kontribusi ini?')) return
     try {
       await deleteContributionApi(publicId, id, claimedId ?? undefined)
@@ -142,7 +176,36 @@
     }
   }
 
+  async function handleUpdateGoal(title: string, target: number, description: string) {
+    if (!bill) return
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis')
+      return
+    }
+    try {
+      await updateGoalBillApi(
+        publicId,
+        { title, targetAmount: target, description },
+        bill.currency,
+        claimedId ?? undefined
+      )
+      showEditModal = false
+      await load(false)
+      toastStore.show('✓ Patungan diperbarui')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
+  }
+
   async function handleAddParticipant(name: string) {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
     try {
       await upsertParticipantApi(publicId, { name, is_owner: false }, claimedId ?? undefined)
       await load(false)
@@ -153,6 +216,10 @@
   }
 
   async function handleRemoveParticipant(id: number) {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
     const p = participants.find((x) => x.id === id)
     try {
       await deleteParticipantApi(publicId, id, claimedId ?? undefined)
@@ -169,6 +236,10 @@
 
   // ── Claim flow ──
   async function handleClaim(id: number) {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
     const p = participants.find((x) => x.id === id)
     const uid = getUserId() ?? undefined
     if (uid != null) {
@@ -185,6 +256,14 @@
   }
 
   async function handleJoinClaim(name: string) {
+    if (isExpired) {
+      toastStore.show('Masa aktif patungan sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
     const clean = name.trim()
     if (!clean) return
     const existing = participants.find((p) => p.name.toLowerCase() === clean.toLowerCase())
@@ -230,7 +309,10 @@
         class="mx-5 mt-5 px-3.5 py-2.5 rounded-sk-sm bg-yellow-500/6 border border-yellow-500/20 text-xs text-sk-text2 flex items-center gap-2"
       >
         <Icon icon={TriangleAlert} size={14} class="flex-shrink-0" />
-        <span>Masa aktif patungan ini sudah habis. Data masih bisa dilihat.</span>
+        <span class="flex-1">Masa aktif patungan ini sudah habis. Data bisa dilihat, tapi tidak bisa diubah.</span>
+        <a href="/upgrade" class="text-xs font-bold text-[#7c6aff] flex-shrink-0 no-underline">
+          Upgrade
+        </a>
       </div>
     {/if}
 
@@ -238,15 +320,16 @@
       {participants}
       activeId={0}
       onSelect={() => {}}
-      onAddClick={() => (showParticipantModal = true)}
+      onAddClick={openParticipants}
       title={bill.name}
       titleIcon={Target}
       code={publicId.toUpperCase()}
       itemCount={contributions.length}
       unitLabel="kontribusi"
+      readOnly={isExpired}
     />
 
-    {#if claimedId == null}
+    {#if !isExpired && claimedId == null}
       <div class="mx-5 mb-4 px-3.5 py-2.5 rounded-sk-sm border border-dashed border-[rgba(124,106,255,0.30)] flex items-center gap-2.5 no-print">
         <Icon icon={UserRoundPlus} size={15} class="text-[#7c6aff] flex-shrink-0" />
         <span class="flex-1 text-xs text-sk-text2">Kamu belum terdaftar di patungan ini.</span>
@@ -264,6 +347,15 @@
       </div>
     {/if}
 
+    {#if !premium && maxParticipants > 0}
+      <div class="mx-5 mb-4 flex items-center gap-2 text-[11px] font-mono text-sk-text2 no-print">
+        <span class="px-2 py-1 rounded-sk-pill border border-sk bg-sk-surface2">
+          Peserta {participants.length}/{maxParticipants}
+        </span>
+        <a href="/upgrade" class="ml-auto text-[#7c6aff] font-bold no-underline">Pro →</a>
+      </div>
+    {/if}
+
     <GoalProgress
       {target}
       {collected}
@@ -273,6 +365,18 @@
       currency={bill.currency}
     />
 
+    {#if isOwner && !isExpired}
+      <div class="px-5 mb-5 no-print">
+        <button
+          type="button"
+          onclick={() => (showEditModal = true)}
+          class="sk-btn-ghost text-xs px-3.5 py-2 gap-1.5"
+        >
+          <Icon icon={Pencil} size={13} /> Edit Patungan
+        </button>
+      </div>
+    {/if}
+
     <!-- ── KONTRIBUSI ── -->
     <div class="px-5 mb-7 animate-fade-up animate-fade-up-2">
       <div class="flex items-center justify-between mb-3.5">
@@ -280,7 +384,8 @@
         <button
           type="button"
           onclick={() => (showContributionModal = true)}
-          class="w-7 h-7 rounded-lg bg-[#7c6aff] hover:bg-[rgba(124,106,255,0.85)] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-[0_2px_8px_rgba(124,106,255,0.35)]"
+          disabled={isExpired}
+          class="w-7 h-7 rounded-lg bg-[#7c6aff] hover:bg-[rgba(124,106,255,0.85)] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-[0_2px_8px_rgba(124,106,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
           aria-label="Tambah kontribusi"
         >
           <Icon icon={Plus} size={16} strokeWidth={2.5} />
@@ -294,6 +399,7 @@
           {contributions}
           {participants}
           currency={bill.currency}
+          readOnly={isExpired}
           onDelete={handleDeleteContribution}
         />
       {/if}
@@ -330,7 +436,18 @@
   </div>
 {/if}
 
-{#if showContributionModal && bill}
+{#if showEditModal && bill}
+  <GoalEditModal
+    title={bill.name}
+    target={bill.targetAmount}
+    description={bill.description}
+    currency={bill.currency}
+    onClose={() => (showEditModal = false)}
+    onSubmit={handleUpdateGoal}
+  />
+{/if}
+
+{#if showContributionModal && !isExpired && bill}
   <ContributionModal
     participants={bill.participants}
     currency={bill.currency}
@@ -340,7 +457,7 @@
   />
 {/if}
 
-{#if showParticipantModal && bill}
+{#if showParticipantModal && !isExpired && bill}
   <ParticipantModal
     {participants}
     onClose={() => (showParticipantModal = false)}
@@ -353,7 +470,7 @@
   />
 {/if}
 
-{#if showClaimModal && bill}
+{#if showClaimModal && !isExpired && bill}
   <ClaimModal
     {participants}
     onClaim={handleClaim}

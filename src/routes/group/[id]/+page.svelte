@@ -124,13 +124,54 @@
     return getClaimedParticipant(publicId)
   })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
+  const readOnly = $derived(bill?.readOnly ?? false)
+  const premium = $derived(bill?.plan === 'premium')
+  const maxParticipants = $derived(bill?.limits.maxParticipants ?? 0)
+  const maxExpenses = $derived(bill?.limits.maxExpenses ?? 0)
+  const participantLimitReached = $derived(
+    maxParticipants > 0 && participants.length >= maxParticipants
+  )
+  const expenseLimitReached = $derived(maxExpenses > 0 && expenses.length >= maxExpenses)
 
   // Auto-buka claim: hanya kalau ada peserta + belum klaim + belum di-dismiss.
   $effect(() => {
-    if (!loading && bill && participants.length > 0 && claimedId == null && !claimDismissed) {
+    if (
+      !loading &&
+      bill &&
+      !readOnly &&
+      participants.length > 0 &&
+      claimedId == null &&
+      !claimDismissed
+    ) {
       showClaimModal = true
     }
   })
+
+  function guardWritable(): boolean {
+    if (readOnly) {
+      toastStore.show('Masa aktif bill sudah habis — upgrade ke Pro untuk lanjut')
+      return false
+    }
+    return true
+  }
+
+  function openNewExpense() {
+    if (!guardWritable()) return
+    if (expenseLimitReached) {
+      toastStore.show('Batas 15 transaksi Free tercapai — upgrade ke Pro')
+      return
+    }
+    showExpenseModal = true
+  }
+
+  function openParticipants() {
+    if (!guardWritable()) return
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
+    showParticipantModal = true
+  }
 
   function toggleExpand(id: number) {
     if (!bill) return
@@ -175,6 +216,7 @@
   let editingExpense = $state<Expense | null>(null)
 
   function openEdit(id: number) {
+    if (!guardWritable()) return
     const target = expenses.find((e) => e.id === id)
     if (!target) return
     editingExpense = target
@@ -225,12 +267,16 @@
       const serverExp = (bill?.expenses ?? []).find((e) => e.id === expenseId)
       const total = serverExp ? serverExp.amount : fallbackAmount
       const oldId = oldPayerName ? participantIdByName(oldPayerName) : undefined
-      await recordPaymentApi(publicId, {
-        expense_id: expenseId,
-        participant_id: payerId,
-        ...(oldId != null && oldId !== payerId ? { old_participant_id: oldId } : {}),
-        amount: total
-      })
+      await recordPaymentApi(
+        publicId,
+        {
+          expense_id: expenseId,
+          participant_id: payerId,
+          ...(oldId != null && oldId !== payerId ? { old_participant_id: oldId } : {}),
+          amount: total
+        },
+        bill?.currency ?? 'IDR'
+      )
       await load(false)
     } catch {
       toastStore.show('✓ Tersimpan, tapi pencatatan pembayaran gagal')
@@ -243,6 +289,11 @@
     return [...a].sort((x, y) => x - y).every((v, i) => v === sorted[i])
   }
   async function submitExpense(draft: ExpenseDraft) {
+    if (!guardWritable()) return
+    if (expenseLimitReached) {
+      toastStore.show('Batas 15 transaksi Free tercapai — upgrade ke Pro')
+      return
+    }
     // created_by backend = peserta yang login (hasil claim), untuk log activity.
     const actorId = getClaimedParticipant(publicId)
     if (actorId == null) {
@@ -268,6 +319,7 @@
           created_by: actorId,
           participants: ids
         },
+        bill?.currency ?? 'IDR',
         claimedOrUndefined()
       )
 
@@ -291,6 +343,7 @@
               publicId,
               expenseId,
               { name: item.name, price: item.price, quantity: item.quantity, participants: itemIds },
+              bill?.currency ?? 'IDR',
               claimedOrUndefined()
             )
           }
@@ -317,6 +370,7 @@
 
   // ── Mutasi: ubah expense ──
   async function submitEdit(target: Expense, draft: ExpenseDraft) {
+    if (!guardWritable()) return
     const actorId = getClaimedParticipant(publicId)
     if (actorId == null) {
       toastStore.show('Klaim dulu sebagai peserta biar tercatat di log')
@@ -341,6 +395,7 @@
           ...(payerId != null ? { created_by: payerId } : {}),
           participants: ids
         },
+        bill?.currency ?? 'IDR',
         claimedOrUndefined()
       )
 
@@ -365,6 +420,7 @@
                 target.id,
                 item.id,
                 { name: item.name, price: item.price, quantity: item.quantity, participants: itemIds },
+                bill?.currency ?? 'IDR',
                 claimedOrUndefined()
               )
             }
@@ -373,6 +429,7 @@
               publicId,
               target.id,
               { name: item.name, price: item.price, quantity: item.quantity, participants: itemIds },
+              bill?.currency ?? 'IDR',
               claimedOrUndefined()
             )
           }
@@ -396,6 +453,7 @@
   }
 
   async function handleDeleteExpense(id: number) {
+    if (!guardWritable()) return
     try {
       await deleteExpenseApi(publicId, id, claimedOrUndefined())
       editingExpense = null
@@ -414,6 +472,11 @@
 
   // ── Mutasi: peserta (via Kelola Anggota — aktor = member yang login) ──
   async function handleAddParticipant(name: string) {
+    if (!guardWritable()) return
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
     try {
       await upsertParticipantApi(
         publicId,
@@ -428,6 +491,7 @@
   }
 
   async function handleRemoveParticipant(id: number) {
+    if (!guardWritable()) return
     const p = participants.find((p) => p.id === id)
     try {
       await deleteParticipantApi(publicId, id, claimedOrUndefined())
@@ -443,6 +507,7 @@
   // Klaim = tautkan baris peserta ke user (syarat masuk dashboard),
   // lalu simpan lokal. Gagal link bukan fatal (tetap bisa lihat/edit).
   async function handleClaim(id: number) {
+    if (!guardWritable()) return
     const p = participants.find((p) => p.id === id)
     const uid = getUserId() ?? undefined
     if (uid != null) {
@@ -463,6 +528,11 @@
   }
 
   async function handleJoinClaim(name: string) {
+    if (!guardWritable()) return
+    if (participantLimitReached) {
+      toastStore.show('Batas 5 peserta Free tercapai — upgrade ke Pro')
+      return
+    }
     const clean = name.trim()
     if (!clean) return
     // Nama sudah ada -> klaim yang existing, jangan duplikat.
@@ -506,12 +576,15 @@
       <a href="/" class="text-xs text-sk-text2">← Kembali ke beranda</a>
     </div>
   {:else}
-    {#if bill.status !== 'ACTIVE'}
+    {#if readOnly}
       <div
         class="mx-5 mt-5 px-3.5 py-2.5 rounded-sk-sm bg-yellow-500/6 border border-yellow-500/20 text-xs text-sk-text2 flex items-center gap-2"
       >
         <Icon icon={TriangleAlert} size={14} class="flex-shrink-0" />
-        <span>Bill ini berstatus {bill.status}. Halaman khusus expired menyusul.</span>
+        <span class="flex-1">Masa aktif bill sudah habis. Data bisa dilihat, tapi tidak bisa diubah.</span>
+        <a href="/upgrade" class="text-xs font-bold text-[#7c6aff] flex-shrink-0 no-underline">
+          Upgrade
+        </a>
       </div>
     {/if}
 
@@ -519,14 +592,15 @@
       {participants}
       activeId={activeParticipantId}
       onSelect={(id) => (activeParticipantId = id)}
-      onAddClick={() => (showParticipantModal = true)}
+      onAddClick={openParticipants}
       title={bill.name}
       titleIcon={Users}
       code={publicId.toUpperCase()}
       itemCount={expenses.length}
+      readOnly={readOnly}
     />
 
-    {#if claimedId == null}
+    {#if !readOnly && claimedId == null}
       <div class="mx-5 mb-4 px-3.5 py-2.5 rounded-sk-sm border border-dashed border-[rgba(124,106,255,0.30)] flex items-center gap-2.5 no-print">
         <Icon icon={UserRoundPlus} size={15} class="text-[#7c6aff] flex-shrink-0" />
         <span class="flex-1 text-xs text-sk-text2">Kamu belum terdaftar di bill ini.</span>
@@ -544,6 +618,22 @@
       </div>
     {/if}
 
+    {#if !premium && (maxParticipants > 0 || maxExpenses > 0)}
+      <div class="mx-5 mb-4 flex items-center gap-2 text-[11px] font-mono text-sk-text2 no-print">
+        {#if maxParticipants > 0}
+          <span class="px-2 py-1 rounded-sk-pill border border-sk bg-sk-surface2">
+            Peserta {participants.length}/{maxParticipants}
+          </span>
+        {/if}
+        {#if maxExpenses > 0}
+          <span class="px-2 py-1 rounded-sk-pill border border-sk bg-sk-surface2">
+            Transaksi {expenses.length}/{maxExpenses}
+          </span>
+        {/if}
+        <a href="/upgrade" class="ml-auto text-[#7c6aff] font-bold no-underline">Pro →</a>
+      </div>
+    {/if}
+
     <SummaryCard
       totalAmount={totalAmount}
       expenseCount={expenses.length}
@@ -557,8 +647,9 @@
         <span class="sk-section-title">Pengeluaran</span>
         <button
           type="button"
-          onclick={() => (showExpenseModal = true)}
-          class="w-7 h-7 rounded-lg bg-[#7c6aff] hover:bg-[rgba(124,106,255,0.85)] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-[0_2px_8px_rgba(124,106,255,0.35)]"
+          onclick={openNewExpense}
+          disabled={readOnly || expenseLimitReached}
+          class="w-7 h-7 rounded-lg bg-[#7c6aff] hover:bg-[rgba(124,106,255,0.85)] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-[0_2px_8px_rgba(124,106,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
           aria-label="Tambah pengeluaran"
         >
           <Icon icon={Plus} size={16} strokeWidth={2.5} />
@@ -669,7 +760,7 @@
   </div>
 {/if}
 
-{#if showExpenseModal && bill}
+{#if showExpenseModal && !readOnly && bill}
   <ExpenseModal
     {participants}
     categories={TABS.slice(1)}
@@ -682,7 +773,7 @@
   />
 {/if}
 
-{#if showParticipantModal && bill}
+{#if showParticipantModal && !readOnly && bill}
   <ParticipantModal
     {participants}
     onClose={() => (showParticipantModal = false)}
@@ -695,7 +786,7 @@
   />
 {/if}
 
-{#if showClaimModal && bill}
+{#if showClaimModal && !readOnly && bill}
   <ClaimModal
     {participants}
     onClaim={handleClaim}

@@ -21,7 +21,6 @@
   let dateStart     = $state(new Date().toISOString().split('T')[0])
   let dateEnd       = $state('')
   let currency      = $state<Currency>('IDR')
-  let customCurrency= $state('')
   let creatorName   = $state('')
   let creatorGrad   = $state(GRADIENTS[0])
   let goalTarget    = $state<number | null>(null)
@@ -29,7 +28,6 @@
   let submitting    = $state(false)
 
   // ── Derived ────────────────────────────────────────────
-  const effectiveCurrency = $derived(currency === 'OTHER' ? customCurrency.trim() || 'IDR' : currency)
   const canSubmit = $derived(
     title.trim().length > 0 &&
       creatorName.trim().length > 0 &&
@@ -45,7 +43,11 @@
     { code: 'EUR', flag: '🇪🇺', label: 'Euro' },
     { code: 'GBP', flag: '🇬🇧', label: 'Pound' },
     { code: 'JPY', flag: '🇯🇵', label: 'Yen' },
-    { code: 'OTHER', flag: '🌐', label: 'Custom' },
+    { code: 'THB', flag: '🇹🇭', label: 'Baht' },
+    { code: 'AUD', flag: '🇦🇺', label: 'Aus Dollar' },
+    { code: 'CAD', flag: '🇨🇦', label: 'Can Dollar' },
+    { code: 'CNY', flag: '🇨🇳', label: 'Yuan' },
+    { code: 'KRW', flag: '🇰🇷', label: 'Won' },
   ]
 
   const TYPE_META = {
@@ -85,7 +87,7 @@
         const uid = getUserId() ?? undefined
         const res = await createGroupBill({
           title: title.trim(),
-          currency: effectiveCurrency,
+          currency,
           creator_name: creator
         })
 
@@ -133,7 +135,7 @@
         const uid = getUserId() ?? undefined
         const res = await createGoalBill({
           title: title.trim(),
-          currency: effectiveCurrency,
+          currency,
           targetAmount: goalTarget,
           ...(goalDescription.trim() ? { description: goalDescription.trim() } : {}),
           creatorName: creator
@@ -163,7 +165,7 @@
         const uid = getUserId() ?? undefined
         const res = await createSplitBill({
           title: title.trim(),
-          currency: effectiveCurrency,
+          currency,
           creator_name: creator
         })
 
@@ -298,6 +300,15 @@
                   border border-sk bg-sk-surface2 min-h-[44px] transition-all duration-250">
         {TYPE_META[billType].desc}
       </div>
+      <p class="text-[11px] text-sk-text3 mt-1.5">
+        {#if billType === 'group'}
+          Free: maks. 5 peserta &amp; 15 transaksi, aktif 2 hari.
+        {:else if billType === 'goal'}
+          Free: maks. 5 peserta, aktif 1 bulan.
+        {:else}
+          Split bill gratis tanpa batas peserta.
+        {/if}
+      </p>
     </div>
 
     <!-- ── 2. TITLE + DATE ── -->
@@ -339,7 +350,7 @@
           <MoneyInput
             id="goalTarget"
             bind:value={goalTarget}
-            currency={effectiveCurrency}
+            currency={currency}
             placeholder="cth. 1.500.000"
             label="Target nominal"
             class="text-base font-bold"
@@ -398,25 +409,11 @@
             <span class="text-[11px] font-bold font-mono transition-colors"
               class:text-[#7c6aff]={currency === cur.code}
               class:text-sk-text2={currency !== cur.code}
-            >{cur.code === 'OTHER' ? 'Lain' : cur.code}</span>
+            >{cur.code}</span>
             <span class="text-[9px] text-sk-text3 leading-none">{cur.label}</span>
           </button>
         {/each}
       </div>
-
-      {#if currency === 'OTHER'}
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-sk-text3 flex-shrink-0">Kode:</span>
-          <input
-            type="text"
-            bind:value={customCurrency}
-            placeholder="cth. THB, AUD, KRW..."
-            maxlength={5}
-            class="sk-input text-sm font-mono font-bold flex-1"
-            oninput={(e) => { customCurrency = (e.target as HTMLInputElement).value.toUpperCase() }}
-          />
-        </div>
-      {/if}
     </div>
 
     <!-- ── 4. CREATOR ── -->
@@ -486,10 +483,10 @@
           </div>
           <div class="flex gap-1.5 flex-wrap">
             <span class="sk-tag sk-tag-violet">{TYPE_META[billType].label}</span>
-            <span class="sk-tag sk-tag-teal">{effectiveCurrency}</span>
+            <span class="sk-tag sk-tag-teal">{currency}</span>
             {#if billType === 'goal' && goalTarget}
               <span class="sk-tag sk-tag-pink">
-                Target {formatMoney(goalTarget, effectiveCurrency)}
+                Target {formatMoney(goalTarget, currency)}
               </span>
             {/if}
             {#if billType !== 'goal' && dateStart}

@@ -157,6 +157,18 @@
         <div class="flex flex-col gap-2.5 mt-3">
           {#each bills as b (b.public_id)}
             {@const net = netOf(b)}
+            {@const goalTarget =
+              b.kind === 'goal' && b.target_amount != null
+                ? parseBackendAmount(b.target_amount, b.currency)
+                : null}
+            {@const goalCollected =
+              b.kind === 'goal' && b.collected_amount != null
+                ? parseBackendAmount(b.collected_amount, b.currency)
+                : null}
+            {@const goalPercent =
+              goalTarget != null && goalTarget > 0 && goalCollected != null
+                ? Math.min(100, Math.round((goalCollected / goalTarget) * 100))
+                : 0}
             <a
               href={hrefOf(b)}
               class="sk-card sk-card-hover p-4 flex items-center gap-3 no-underline"
@@ -175,9 +187,23 @@
               <div class="flex-1 min-w-0">
                 <div class="font-bold text-[15px] truncate">{b.title}</div>
                 <div class="text-[11px] font-mono text-sk-text2 mt-0.5 truncate">
-                  {formatMoney(parseBackendAmount(b.total_amount, b.currency), b.currency)}
-                  · {b.member_count} orang · {formatActivityTime(b.updated_at)}
+                  {#if b.kind !== 'goal'}
+                    {formatMoney(parseBackendAmount(b.total_amount, b.currency), b.currency)} ·
+                  {/if}
+                  {b.member_count} orang · {formatActivityTime(b.updated_at)}
                 </div>
+                {#if goalTarget != null && goalCollected != null}
+                  <div class="mt-1.5 h-1.5 rounded-full bg-sk-surface2 overflow-hidden">
+                    <div
+                      class="h-full rounded-full"
+                      style="width:{goalPercent}%;background:linear-gradient(90deg,#ff6a8e,#7c6aff)"
+                    ></div>
+                  </div>
+                  <div class="text-[10px] font-mono text-sk-text2 mt-1 truncate">
+                    {formatMoney(goalCollected, b.currency)} / {formatMoney(goalTarget, b.currency)}
+                    ({goalPercent}%)
+                  </div>
+                {/if}
               </div>
               <div class="text-right flex-shrink-0">
                 {#if net != null && net !== 0}

@@ -1,5 +1,5 @@
 import { apiFetch } from '$lib/api/client'
-import { parseBackendAmount, toBackendAmount } from '$lib/money'
+import { parseBackendAmount, toBackendMajor } from '$lib/money'
 import { GRADIENTS } from '$lib/stores.svelte'
 import type { Balance, Expense, Participant } from '$lib/types'
 
@@ -53,6 +53,11 @@ export interface GroupBillDto {
   name: string
   currency: string
   total_amount: string
+  plan: string
+  read_only: boolean
+  expired_at: string | null
+  limits: { max_participants: number; max_expenses: number }
+  usage: { participant_count: number; expense_count: number }
   expense: GroupExpenseDto[] | null
   participants: GroupParticipantDto[] | null
   settlements: SettlementDto[] | null
@@ -121,7 +126,7 @@ export function deleteParticipantApi(publicId: string, participantId: number, cl
 export interface RecordPaymentInput {
   expense_id: number
   participant_id: number
-  /** Minor-int. Diserialkan jadi string sesuai kontrak backend. */
+  /** Minor-int; diserialkan jadi major string sesuai currency. */
   amount: number
 }
 
@@ -132,11 +137,11 @@ export interface RecordPaymentInput {
  * terikat expense, pinjam expense_id asal akan menimpa payment payer
  * expense itu (upsert collision).
  */
-export function recordPaymentApi(publicId: string, input: RecordPaymentInput) {
+export function recordPaymentApi(publicId: string, input: RecordPaymentInput, currency: string) {
   const { amount, ...rest } = input
   return apiFetch<unknown>(`/api/payment/${encodeURIComponent(publicId)}`, {
     method: 'PUT',
-    body: { ...rest, amount: toBackendAmount(amount) },
+    body: { ...rest, amount: toBackendMajor(amount, currency) },
     auth: true
   })
 }
@@ -178,9 +183,9 @@ export function upsertParticipantApi(
 
 export interface UpdateExpenseInput {
   title?: string
-  /** Minor-int, diserialkan jadi string. SIMPLE saja (DETAIL diabaikan BE). */
+  /** Minor-int; diserialkan jadi major string. SIMPLE saja (DETAIL diabaikan BE). */
   amount?: number
-  /** Minor-int nominal (bukan persen), diserialkan jadi string. */
+  /** Minor-int nominal (bukan persen); diserialkan jadi major string. */
   tax?: number
   discount?: number
   charge?: number
@@ -190,19 +195,20 @@ export interface UpdateExpenseInput {
   participants?: number[]
 }
 
-/** Field uang di kontrak BE selalu string — serialkan terpusat di sini
- *  agar pemanggil tidak perlu ingat (penyebab bug 400 discount number). */
+/** Field uang di kontrak BE selalu string major-unit — serialkan terpusat
+ *  di sini agar pemanggil tidak perlu ingat (penyebab bug 400 discount number). */
 const EXPENSE_MONEY_KEYS = ['amount', 'tax', 'discount', 'charge'] as const
 
 export function updateExpenseApi(
   publicId: string,
   expenseId: number,
   input: UpdateExpenseInput,
+  currency: string,
   claimedId?: number
 ) {
   const body: Record<string, unknown> = { ...input }
   for (const k of EXPENSE_MONEY_KEYS) {
-    if (typeof body[k] === 'number') body[k] = toBackendAmount(body[k] as number)
+    if (typeof body[k] === 'number') body[k] = toBackendMajor(body[k] as number, currency)
   }
   return apiFetch<unknown>(`/api/expense/${encodeURIComponent(publicId)}/${expenseId}`, {
     method: 'PATCH',
@@ -222,7 +228,7 @@ export function deleteExpenseApi(publicId: string, expenseId: number, claimedId?
 
 export interface UpdateExpenseItemInput {
   name?: string
-  /** Minor-int, diserialkan jadi string. */
+  /** Minor-int; diserialkan jadi major string. */
   price?: number
   quantity?: number
   /** Nil = tidak ganti (jangan kirim key); [] = kosongkan. */
@@ -234,6 +240,7 @@ export function updateExpenseItemApi(
   expenseId: number,
   itemId: number,
   input: UpdateExpenseItemInput,
+  currency: string,
   claimedId?: number
 ) {
   const { price, ...rest } = input
@@ -241,7 +248,7 @@ export function updateExpenseItemApi(
     `/api/expense/${encodeURIComponent(publicId)}/${expenseId}/item/${itemId}`,
     {
       method: 'PATCH',
-      body: price != null ? { ...rest, price: toBackendAmount(price) } : rest,
+      body: price != null ? { ...rest, price: toBackendMajor(price, currency) } : rest,
       auth: true,
       participantId: claimedId
     }
@@ -264,7 +271,7 @@ export interface CreateExpenseInput {
   public_id: string
   title: string
   type: 'SIMPLE' | 'DETAIL'
-  /** Minor-int (rupiah/sen). Diserialkan jadi string sesuai kontrak backend. */
+  /** Minor-int (rupiah/sen); diserialkan jadi major string sesuai currency. */
   amount?: number
   category?: number
   /** Id peserta yang login (hasil claim) — dipakai backend untuk log activity. */
@@ -282,20 +289,20 @@ export interface CreateExpenseResult {
   participants: unknown[]
 }
 
-export function createExpenseApi(input: CreateExpenseInput, claimedId?: number) {
+export function createExpenseApi(input: CreateExpenseInput, currency: string, claimedId?: number) {
   const { amount, ...rest } = input
   return apiFetch<CreateExpenseResult>('/api/expense', {
     method: 'POST',
-    // Kontrak: semua amount dikirim sebagai string minor-int.
-    body: amount != null ? { ...rest, amount: toBackendAmount(amount) } : rest,
+    // Kontrak: semua amount dikirim sebagai string major-unit sesuai currency.
+    body: amount != null ? { ...rest, amount: toBackendMajor(amount, currency) } : rest,
     auth: true,
     participantId: claimedId
   })
 }
 
 export interface CreateExpenseItemInput {
-  /** Minor-int. Diserialkan jadi string sesuai kontrak backend. */
   name: string
+  /** Minor-int; diserialkan jadi major string sesuai currency. */
   price: number
   quantity: number
   participants: number[]
@@ -305,12 +312,13 @@ export function createExpenseItemApi(
   publicId: string,
   expenseId: number,
   input: CreateExpenseItemInput,
+  currency: string,
   claimedId?: number
 ) {
-  // Contoh kontrak kirim price sebagai string ("5000") -> ikuti persis.
+  // Kontrak kirim price sebagai string major-unit ("10.50" USD / "5000" IDR).
   return apiFetch<unknown>(`/api/expense/${encodeURIComponent(publicId)}/${expenseId}/item`, {
     method: 'POST',
-    body: { ...input, price: String(input.price) },
+    body: { ...input, price: toBackendMajor(input.price, currency) },
     auth: true,
     participantId: claimedId
   })
@@ -369,7 +377,8 @@ export async function resolveCategoryId(
 }
 
 // ── Mapper DTO -> domain frontend ──
-// Semua amount backend = string minor-int -> parseBackendAmount (tanpa float).
+// Semua amount backend = string (major unit untuk currency berdesimal)
+// -> parseBackendAmount (tanpa float).
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
@@ -391,6 +400,11 @@ export interface GroupBillView {
   name: string
   currency: string
   status: string
+  plan: string
+  readOnly: boolean
+  expiredAt: string | null
+  limits: { maxParticipants: number; maxExpenses: number }
+  usage: { participantCount: number; expenseCount: number }
   totalAmount: number
   participants: Participant[]
   expenses: Expense[]
@@ -463,6 +477,17 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
     name: dto.name,
     currency: dto.currency,
     status: dto.status,
+    plan: dto.plan ?? 'free',
+    readOnly: dto.read_only ?? false,
+    expiredAt: dto.expired_at ?? null,
+    limits: {
+      maxParticipants: dto.limits?.max_participants ?? 0,
+      maxExpenses: dto.limits?.max_expenses ?? 0
+    },
+    usage: {
+      participantCount: dto.usage?.participant_count ?? participants.length,
+      expenseCount: dto.usage?.expense_count ?? expenses.length
+    },
     totalAmount: parseBackendAmount(dto.total_amount, dto.currency),
     participants,
     expenses,

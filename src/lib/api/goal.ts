@@ -8,6 +8,7 @@ import type { Participant } from '$lib/types'
 interface GoalParticipantDto {
   participant_id: number
   name: string
+  is_owner: boolean
   total_contributed: string
   contribution_count: number
 }
@@ -31,6 +32,10 @@ export interface GoalBillDto {
   remaining: string
   description: string | null
   expired_at: string | null
+  plan: string
+  read_only: boolean
+  limits: { max_participants: number; max_expenses: number }
+  usage: { participant_count: number; expense_count: number }
   participants: GoalParticipantDto[] | null
   contributions: GoalContributionDto[] | null
 }
@@ -106,9 +111,38 @@ export function deleteContributionApi(publicId: string, contributionId: number, 
   )
 }
 
+export interface UpdateGoalBillInput {
+  title?: string
+  /** Minor-int. */
+  targetAmount?: number
+  description?: string
+}
+
+/** Owner-only. Field yang undefined tidak dikirim (tidak berubah). */
+export function updateGoalBillApi(
+  publicId: string,
+  input: UpdateGoalBillInput,
+  currency: string,
+  claimedId?: number
+) {
+  return apiFetch<GoalBillDto>(`/api/goal-bills/${encodeURIComponent(publicId)}`, {
+    method: 'PATCH',
+    body: {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.targetAmount !== undefined
+        ? { target_amount: toBackendMajor(input.targetAmount, currency) }
+        : {}),
+      ...(input.description !== undefined ? { description: input.description } : {})
+    },
+    auth: true,
+    participantId: claimedId
+  })
+}
+
 // ── View (domain frontend) ──
 
 export interface GoalParticipant extends Participant {
+  isOwner: boolean
   totalContributed: number
   contributionCount: number
 }
@@ -132,6 +166,10 @@ export interface GoalBillView {
   remaining: number
   description: string | null
   expiredAt: string | null
+  plan: string
+  readOnly: boolean
+  limits: { maxParticipants: number; maxExpenses: number }
+  usage: { participantCount: number; expenseCount: number }
   participants: GoalParticipant[]
   contributions: GoalContribution[]
 }
@@ -149,6 +187,7 @@ export function mapGoalBill(dto: GoalBillDto): GoalBillView {
     id: p.participant_id,
     name: p.name,
     grad: gradFor(p.participant_id),
+    isOwner: p.is_owner,
     totalContributed: parseBackendAmount(p.total_contributed, cur),
     contributionCount: p.contribution_count
   }))
@@ -172,6 +211,16 @@ export function mapGoalBill(dto: GoalBillDto): GoalBillView {
     remaining: parseBackendAmount(dto.remaining, cur),
     description: dto.description,
     expiredAt: dto.expired_at,
+    plan: dto.plan ?? 'free',
+    readOnly: dto.read_only ?? false,
+    limits: {
+      maxParticipants: dto.limits?.max_participants ?? 0,
+      maxExpenses: dto.limits?.max_expenses ?? 0
+    },
+    usage: {
+      participantCount: dto.usage?.participant_count ?? participants.length,
+      expenseCount: dto.usage?.expense_count ?? 0
+    },
     participants,
     contributions
   }
