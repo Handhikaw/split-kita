@@ -47,6 +47,14 @@ const STYLES: Record<string, ActionStyle> = {
     color: 'bg-sky-400',
     text: (a, t) => (t ? [a, ' mengubah patungan ', t] : [a, ' mengubah patungan'])
   },
+  ADD_SETTLEMENT_PAYMENT: {
+    color: 'bg-green-400',
+    text: (a, t, m) => (m ? [a, ' melunasi ', t, ` ${m}`] : [a, ' melunasi ', t])
+  },
+  DELETE_SETTLEMENT_PAYMENT: {
+    color: 'bg-red-400',
+    text: (a, t) => (t ? [a, ' membatalkan pelunasan ', t] : [a, ' membatalkan pelunasan'])
+  },
   ADD_CONTRIBUTION: {
     color: 'bg-green-400',
     text: (a, t, m) => (m ? [a, ' menambahkan kontribusi ', t, ` ${m}`] : [a, ' menambahkan kontribusi'])

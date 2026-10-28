@@ -4,6 +4,7 @@
   import SummaryCard from '$lib/components/group/SummaryCard.svelte'
   import ExpenseCard from '$lib/components/group/ExpenseCard.svelte'
   import BalanceCard from '$lib/components/group/BalanceCard.svelte'
+  import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import ExpenseModal, { type ExpenseDraft } from '$lib/components/group/ExpenseModal.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
@@ -40,6 +41,10 @@
     setClaimedParticipant
   } from '$lib/identity'
   import { getActivities, mapActivityItem } from '$lib/api/activity'
+  import {
+    addSettlementPaymentApi,
+    deleteSettlementPaymentApi
+  } from '$lib/api/settlement'
   import { DEFAULT_CATEGORY_NAMES } from '$lib/types'
   import type { Activity, Expense } from '$lib/types'
 
@@ -98,9 +103,6 @@
   // Tab filter mengikuti list backend; fallback lokal kalau fetch gagal.
   const TABS = $derived(['Semua', ...(categoryList.length > 0 ? categoryList.map((c) => c.name) : DEFAULT_CATEGORY_NAMES)])
 
-  // Status lunas lokal (mark-paid ditunda: belum ada fitur backend).
-  let settledIds = $state<Set<number>>(new Set())
-
   let showExpenseModal = $state(false)
   let showParticipantModal = $state(false)
   let showClaimModal = $state(false)
@@ -113,9 +115,7 @@
   const participants = $derived(bill?.participants ?? [])
   const totalAmount = $derived(bill?.totalAmount ?? 0)
   const perPerson = $derived(participants.length > 0 ? Math.round(totalAmount / participants.length) : 0)
-  const balances = $derived(
-    (bill?.balances ?? []).map((b) => (settledIds.has(b.id) ? { ...b, status: 'settled' as const } : b))
-  )
+  const balances = $derived(bill?.balances ?? [])
   const filteredExpenses = $derived(
     activeTab === 'Semua' ? expenses : expenses.filter((e) => e.category === activeTab)
   )
@@ -132,6 +132,7 @@
     maxParticipants > 0 && participants.length >= maxParticipants
   )
   const expenseLimitReached = $derived(maxExpenses > 0 && expenses.length >= maxExpenses)
+  const canMarkPaid = $derived(premium || (bill?.viewerIsPremium ?? false))
 
   // Auto-buka claim: hanya kalau ada peserta + belum klaim + belum di-dismiss.
   $effect(() => {
@@ -204,10 +205,44 @@
     }
   })
 
-  function markPaid(id: number) {
-    settledIds = new Set(settledIds).add(id)
-    toastStore.show('✓ Utang ditandai lunas')
-    // Ditunda (user): belum ada fitur backend untuk payment di group.
+  async function markPaid(id: number) {
+    if (readOnly) {
+      toastStore.show('Masa aktif bill sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
+    const bal = balances.find((b) => b.id === id)
+    if (!bal || !bill) return
+    try {
+      await addSettlementPaymentApi(
+        publicId,
+        {
+          fromParticipantId: bal.fromId,
+          toParticipantId: bal.toId,
+          amount: bal.amount,
+          currency: bill.currency
+        },
+        claimedOrUndefined()
+      )
+      await load(false)
+      toastStore.show('✓ Utang ditandai lunas')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
+  }
+
+  async function handleDeleteSettlement(id: number) {
+    if (readOnly) {
+      toastStore.show('Masa aktif bill sudah habis — upgrade ke Pro untuk lanjut')
+      return
+    }
+    if (typeof window !== 'undefined' && !window.confirm('Hapus riwayat pelunasan ini?')) return
+    try {
+      await deleteSettlementPaymentApi(publicId, id, claimedOrUndefined())
+      await load(false)
+      toastStore.show('✓ Riwayat pelunasan dihapus')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
   }
 
   const claimedOrUndefined = () => claimedId ?? undefined
@@ -707,27 +742,50 @@
         <p class="text-xs text-sk-text3 text-center py-6">Tidak ada utang. Semua beres.</p>
       {:else}
         {#each balances as b (b.id)}
-          <BalanceCard balance={b} currency={bill.currency} onMarkPaid={markPaid} />
+          <BalanceCard
+            balance={b}
+            currency={bill.currency}
+            onMarkPaid={markPaid}
+            locked={!canMarkPaid || readOnly}
+            onLockedClick={() => (window.location.href = '/upgrade')}
+          />
         {/each}
       {/if}
 
-      <div
-        class="p-3.5 rounded-sk border border-dashed border-[rgba(124,106,255,0.30)] flex items-center justify-between gap-4 mt-1"
-        style="background:linear-gradient(90deg,rgba(124,106,255,0.08),rgba(255,106,142,0.06))"
-      >
-        <div>
-          <div class="text-xs font-semibold mb-0.5">Unlock Mark as Paid</div>
-          <div class="text-[11px] text-sk-text2">Upgrade ke Pro untuk semua fitur</div>
-        </div>
-        <a
-          href="/upgrade"
-          class="px-3.5 py-2 rounded-lg text-xs font-bold text-white flex-shrink-0 no-underline transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-1"
-          style="background:linear-gradient(135deg,#7c6aff,#ff6a8e);box-shadow:0 4px 12px rgba(124,106,255,0.3)"
+      {#if !canMarkPaid}
+        <div
+          class="p-3.5 rounded-sk border border-dashed border-[rgba(124,106,255,0.30)] flex items-center justify-between gap-4 mt-1"
+          style="background:linear-gradient(90deg,rgba(124,106,255,0.08),rgba(255,106,142,0.06))"
         >
-          <Icon icon={Sparkles} size={13} /> Pro
-        </a>
-      </div>
+          <div>
+            <div class="text-xs font-semibold mb-0.5">Unlock Mark as Paid</div>
+            <div class="text-[11px] text-sk-text2">Upgrade ke Pro untuk semua fitur</div>
+          </div>
+          <a
+            href="/upgrade"
+            class="px-3.5 py-2 rounded-lg text-xs font-bold text-white flex-shrink-0 no-underline transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-1"
+            style="background:linear-gradient(135deg,#7c6aff,#ff6a8e);box-shadow:0 4px 12px rgba(124,106,255,0.3)"
+          >
+            <Icon icon={Sparkles} size={13} /> Pro
+          </a>
+        </div>
+      {/if}
     </div>
+
+    {#if bill.settlementPayments.length > 0}
+      <div class="px-5 mb-7 animate-fade-up animate-fade-up-3">
+        <div class="flex items-center justify-between mb-3.5">
+          <span class="sk-section-title">Riwayat Pelunasan</span>
+          <span class="text-[11px] text-sk-text2">{bill.settlementPayments.length} pembayaran</span>
+        </div>
+        <SettlementHistory
+          payments={bill.settlementPayments}
+          currency={bill.currency}
+          canDelete={canMarkPaid && !readOnly}
+          onDelete={handleDeleteSettlement}
+        />
+      </div>
+    {/if}
 
     {#if activities.length > 0}
       <ActivityList {activities} />

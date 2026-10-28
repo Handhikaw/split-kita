@@ -1,5 +1,10 @@
 import { apiFetch } from '$lib/api/client'
 import { parseBackendAmount } from '$lib/money'
+import {
+  mapSettlementPayment,
+  type SettlementPaymentDto,
+  type SettlementPaymentView
+} from '$lib/api/settlement'
 import { GRADIENTS } from '$lib/stores.svelte'
 import type { Balance, Participant } from '$lib/types'
 
@@ -45,9 +50,13 @@ export interface SplitBillDto {
   service_charge: string
   discount: string
   payer_id: number
+  plan: string
+  read_only: boolean
+  viewer_is_premium: boolean
   items: SplitItemDto[] | null
   participants: SplitParticipantDto[] | null
   settlements: SettlementDto[] | null
+  settlement_payments: SettlementPaymentDto[] | null
 }
 
 // ── Endpoint ──
@@ -71,9 +80,9 @@ export function createSplitBill(input: CreateSplitBillInput) {
   })
 }
 
-/** GET split-bill publik (link share, tanpa auth). */
+/** GET split-bill publik; token dikirim (bila ada) untuk viewer_is_premium. */
 export function getSplitBill(publicId: string) {
-  return apiFetch<SplitBillDto>(`/api/split-bills/${encodeURIComponent(publicId)}`)
+  return apiFetch<SplitBillDto>(`/api/split-bills/${encodeURIComponent(publicId)}`, { auth: true })
 }
 
 // ── View (domain frontend) ──
@@ -97,6 +106,9 @@ export interface SplitBillView {
   name: string
   currency: string
   status: string
+  plan: string
+  readOnly: boolean
+  viewerIsPremium: boolean
   /** Minor-int (server truth = items + tax + charge - discount). */
   totalAmount: number
   tax: number
@@ -105,6 +117,7 @@ export interface SplitBillView {
   items: SplitItem[]
   participants: Participant[]
   balances: Balance[]
+  settlementPayments: SettlementPaymentView[]
   /** Total utang per peserta (server, termasuk pajak proporsional). */
   owedById: Record<number, number>
   /** Payer terdeteksi (total_paid > 0 pertama). Null = belum ada yang bayar. */
@@ -154,13 +167,19 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
 
   const balances: Balance[] = (dto.settlements ?? []).map((s, i) => ({
     id: i + 1,
+    fromId: s.from.id,
     from: s.from.name,
     fromGrad: gradById.get(s.from.id) ?? gradFor(i),
+    toId: s.to.id,
     to: s.to.name,
     toGrad: gradById.get(s.to.id) ?? gradFor(i + 1),
     amount: parseBackendAmount(s.amount, cur),
     status: 'active' as const
   }))
+
+  const settlementPayments = (dto.settlement_payments ?? []).map((p) =>
+    mapSettlementPayment(p, cur)
+  )
 
   const paid = (dto.participants ?? []).find((p) => parseBackendAmount(p.total_paid, cur) > 0)
   const owedById: Record<number, number> = {}
@@ -174,6 +193,9 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
     name: dto.name,
     currency: cur,
     status: dto.status,
+    plan: dto.plan ?? 'free',
+    readOnly: dto.read_only ?? false,
+    viewerIsPremium: dto.viewer_is_premium ?? false,
     totalAmount: parseBackendAmount(dto.total_amount, cur),
     tax: parseBackendAmount(dto.tax, cur),
     serviceCharge: parseBackendAmount(dto.service_charge, cur),
@@ -181,6 +203,7 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
     items,
     participants,
     balances,
+    settlementPayments,
     owedById,
     paidById: paid?.participant_id ?? null
   }

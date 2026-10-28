@@ -2,6 +2,7 @@
   import { page } from '$app/state'
   import GroupHeader from '$lib/components/group/GroupHeader.svelte'
   import BalanceCard from '$lib/components/group/BalanceCard.svelte'
+  import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
@@ -34,6 +35,10 @@
     setClaimedParticipant
   } from '$lib/identity'
   import { getActivities, mapActivityItem } from '$lib/api/activity'
+  import {
+    addSettlementPaymentApi,
+    deleteSettlementPaymentApi
+  } from '$lib/api/settlement'
   import type { ParsedReceipt } from '$lib/ocr'
   import type { Activity } from '$lib/types'
 
@@ -87,7 +92,6 @@
   let claimDismissed = $state(false)
   // Reaktivitas klaim: localStorage tidak reaktif -> version counter.
   let identityRev = $state(0)
-  let settledIds = $state<Set<number>>(new Set())
   // Payer se-level bill (asumsi split = 1 payer).
   let payerId = $state<number | null>(null)
 
@@ -96,9 +100,9 @@
   const currency = $derived(bill?.currency ?? 'IDR')
   const totalAmount = $derived(bill?.totalAmount ?? 0)
   const subtotal = $derived(totalAmount - (bill?.tax ?? 0) - (bill?.serviceCharge ?? 0) + (bill?.discount ?? 0))
-  const balances = $derived(
-    (bill?.balances ?? []).map((b) => (settledIds.has(b.id) ? { ...b, status: 'settled' as const } : b))
-  )
+  const balances = $derived(bill?.balances ?? [])
+  const readOnly = $derived(bill?.readOnly ?? false)
+  const canMarkPaid = $derived((bill?.plan === 'premium') || (bill?.viewerIsPremium ?? false))
   const owedById = $derived(bill?.owedById ?? {})
   const claimedId = $derived.by(() => {
     void identityRev
@@ -324,10 +328,44 @@
     }
   }
 
-  function markPaid(id: number) {
-    settledIds = new Set(settledIds).add(id)
-    toastStore.show('✓ Utang ditandai lunas')
-    // Ditunda: belum ada fitur tandai-lunas per settlement di backend.
+  async function markPaid(id: number) {
+    if (readOnly) {
+      toastStore.show('Bill ini read-only — upgrade ke Pro untuk lanjut')
+      return
+    }
+    const bal = balances.find((b) => b.id === id)
+    if (!bal || !bill) return
+    try {
+      await addSettlementPaymentApi(
+        publicId,
+        {
+          fromParticipantId: bal.fromId,
+          toParticipantId: bal.toId,
+          amount: bal.amount,
+          currency: bill.currency
+        },
+        claimedOrUndefined()
+      )
+      await load(false)
+      toastStore.show('✓ Utang ditandai lunas')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
+  }
+
+  async function handleDeleteSettlement(id: number) {
+    if (readOnly) {
+      toastStore.show('Bill ini read-only — upgrade ke Pro untuk lanjut')
+      return
+    }
+    if (typeof window !== 'undefined' && !window.confirm('Hapus riwayat pelunasan ini?')) return
+    try {
+      await deleteSettlementPaymentApi(publicId, id, claimedOrUndefined())
+      await load(false)
+      toastStore.show('✓ Riwayat pelunasan dihapus')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
   }
 
   // ── Claim flow (link user agar bill masuk dashboard) ──
@@ -567,10 +605,45 @@
         <p class="text-xs text-sk-text3 text-center py-6">Tidak ada utang. Semua beres.</p>
       {:else}
         {#each balances as b (b.id)}
-          <BalanceCard balance={b} currency={currency} onMarkPaid={markPaid} />
+          <BalanceCard
+            balance={b}
+            currency={currency}
+            onMarkPaid={markPaid}
+            locked={!canMarkPaid || readOnly}
+            onLockedClick={() => (window.location.href = '/upgrade')}
+          />
         {/each}
       {/if}
+
+      {#if !canMarkPaid}
+        <a
+          href="/upgrade"
+          class="mt-1 p-3.5 rounded-sk border border-dashed border-[rgba(124,106,255,0.30)] flex items-center justify-between gap-4 no-underline"
+          style="background:linear-gradient(90deg,rgba(124,106,255,0.08),rgba(255,106,142,0.06))"
+        >
+          <div>
+            <div class="text-xs font-semibold mb-0.5 text-sk-text">Unlock Mark as Paid</div>
+            <div class="text-[11px] text-sk-text2">Upgrade ke Pro untuk semua fitur</div>
+          </div>
+          <span class="px-3.5 py-2 rounded-lg text-xs font-bold text-white flex-shrink-0" style="background:linear-gradient(135deg,#7c6aff,#ff6a8e)">Pro</span>
+        </a>
+      {/if}
     </div>
+
+    {#if bill.settlementPayments.length > 0}
+      <div class="px-5 mb-7 animate-fade-up animate-fade-up-3">
+        <div class="flex items-center justify-between mb-3.5">
+          <span class="sk-section-title">Riwayat Pelunasan</span>
+          <span class="text-[11px] text-sk-text2">{bill.settlementPayments.length} pembayaran</span>
+        </div>
+        <SettlementHistory
+          payments={bill.settlementPayments}
+          {currency}
+          canDelete={canMarkPaid && !readOnly}
+          onDelete={handleDeleteSettlement}
+        />
+      </div>
+    {/if}
 
     {#if activities.length > 0}
       <ActivityList {activities} />

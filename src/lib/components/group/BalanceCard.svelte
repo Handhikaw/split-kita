@@ -9,9 +9,13 @@
     balance: Balance
     currency?: string
     onMarkPaid: (id: number) => void
+    /** Fitur mark-paid terkunci (bill/actor Free atau bill read-only). */
+    locked?: boolean
+    onLockedClick?: () => void
   }
 
-  let { balance: b, currency = 'IDR', onMarkPaid }: Props = $props()
+  let { balance: b, currency = 'IDR', onMarkPaid, locked = false, onLockedClick }: Props =
+    $props()
 </script>
 
 <div
@@ -56,13 +60,23 @@
       Lunas <Icon icon={Lock} size={12} />
     </button>
   {:else if b.status === 'active'}
-    <button
-      type="button"
-      onclick={() => onMarkPaid(b.id)}
-      class="text-[11px] font-semibold px-3 py-1.5 rounded-lg flex-shrink-0 border border-green-500/40 bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all duration-200 flex items-center gap-1"
-    >
-      <Icon icon={Check} size={12} strokeWidth={2.5} /> Lunas
-    </button>
+    {#if locked}
+      <button
+        type="button"
+        onclick={() => onLockedClick?.()}
+        class="text-[11px] font-semibold px-3 py-1.5 rounded-lg flex-shrink-0 border border-[rgba(124,106,255,0.4)] bg-[rgba(124,106,255,0.10)] text-[#7c6aff] hover:bg-[rgba(124,106,255,0.20)] transition-all duration-200 flex items-center gap-1"
+      >
+        <Icon icon={Lock} size={12} /> Pro
+      </button>
+    {:else}
+      <button
+        type="button"
+        onclick={() => onMarkPaid(b.id)}
+        class="text-[11px] font-semibold px-3 py-1.5 rounded-lg flex-shrink-0 border border-green-500/40 bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all duration-200 flex items-center gap-1"
+      >
+        <Icon icon={Check} size={12} strokeWidth={2.5} /> Lunas
+      </button>
+    {/if}
   {:else}
     <button
       disabled

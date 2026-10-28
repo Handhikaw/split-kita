@@ -1,5 +1,6 @@
 import { apiFetch } from '$lib/api/client'
 import { parseBackendAmount, toBackendMajor } from '$lib/money'
+import { mapSettlementPayment, type SettlementPaymentDto, type SettlementPaymentView } from '$lib/api/settlement'
 import { GRADIENTS } from '$lib/stores.svelte'
 import type { Balance, Expense, Participant } from '$lib/types'
 
@@ -56,11 +57,13 @@ export interface GroupBillDto {
   plan: string
   read_only: boolean
   expired_at: string | null
+  viewer_is_premium: boolean
   limits: { max_participants: number; max_expenses: number }
   usage: { participant_count: number; expense_count: number }
   expense: GroupExpenseDto[] | null
   participants: GroupParticipantDto[] | null
   settlements: SettlementDto[] | null
+  settlement_payments: SettlementPaymentDto[] | null
 }
 
 // ── Endpoint ──
@@ -90,9 +93,9 @@ export function createGroupBill(input: CreateGroupBillInput) {
   })
 }
 
-/** GET group-bill tidak butuh auth (link publik bisa dibuka siapa saja). */
+/** GET group-bill publik; token dikirim (bila ada) untuk viewer_is_premium. */
 export function getGroupBill(publicId: string) {
-  return apiFetch<GroupBillDto>(`/api/group-bill/${encodeURIComponent(publicId)}`)
+  return apiFetch<GroupBillDto>(`/api/group-bill/${encodeURIComponent(publicId)}`, { auth: true })
 }
 
 // ── Join / klaim peserta ──
@@ -403,12 +406,14 @@ export interface GroupBillView {
   plan: string
   readOnly: boolean
   expiredAt: string | null
+  viewerIsPremium: boolean
   limits: { maxParticipants: number; maxExpenses: number }
   usage: { participantCount: number; expenseCount: number }
   totalAmount: number
   participants: Participant[]
   expenses: Expense[]
   balances: Balance[]
+  settlementPayments: SettlementPaymentView[]
 }
 
 /**
@@ -464,13 +469,19 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
 
   const balances: Balance[] = (dto.settlements ?? []).map((s, i) => ({
     id: i + 1,
+    fromId: s.from.id,
     from: s.from.name,
     fromGrad: gradById.get(s.from.id) ?? gradFor(i),
+    toId: s.to.id,
     to: s.to.name,
     toGrad: gradById.get(s.to.id) ?? gradFor(i + 1),
     amount: parseBackendAmount(s.amount, dto.currency),
     status: 'active' as const
   }))
+
+  const settlementPayments = (dto.settlement_payments ?? []).map((p) =>
+    mapSettlementPayment(p, dto.currency)
+  )
 
   return {
     id: dto.id,
@@ -480,6 +491,7 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
     plan: dto.plan ?? 'free',
     readOnly: dto.read_only ?? false,
     expiredAt: dto.expired_at ?? null,
+    viewerIsPremium: dto.viewer_is_premium ?? false,
     limits: {
       maxParticipants: dto.limits?.max_participants ?? 0,
       maxExpenses: dto.limits?.max_expenses ?? 0
@@ -491,6 +503,7 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
     totalAmount: parseBackendAmount(dto.total_amount, dto.currency),
     participants,
     expenses,
-    balances
+    balances,
+    settlementPayments
   }
 }

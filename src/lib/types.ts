@@ -68,8 +68,10 @@ export type BalanceStatus = 'free' | 'active' | 'settled'
 
 export interface Balance {
   id: number
+  fromId: number
   from: string
   fromGrad: string
+  toId: number
   to: string
   toGrad: string
   amount: number
