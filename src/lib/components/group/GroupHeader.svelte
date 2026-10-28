@@ -21,6 +21,8 @@
     titleIcon?: any
     /** Jumlah item/transaksi untuk baris meta. */
     itemCount?: number
+    /** Kata satuan item ("item" / "transaksi" / "kontribusi"). */
+    unitLabel?: string
   }
 
   let {
@@ -31,7 +33,8 @@
     title = 'Liburan Bali 2025',
     code = '',
     titleIcon = Palmtree,
-    itemCount = 0
+    itemCount = 0,
+    unitLabel = 'item'
   }: Props = $props()
 </script>
 
@@ -68,7 +71,7 @@
     <Icon icon={titleIcon} size={22} /> {title}
   </div>
   <div class="text-xs font-mono tracking-wide text-sk-text2 mb-4">
-    {#if code}{code} · {/if}{participants.length} anggota · {itemCount} item
+    {#if code}{code} · {/if}{participants.length} anggota · {itemCount} {unitLabel}
   </div>
 
   <!-- Participant: scroll horizontal (touch native, mouse via wheelX + dragX, fade via fadeX) -->

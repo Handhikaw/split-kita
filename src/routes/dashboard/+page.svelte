@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { ReceiptText, Users, Plus, ChevronRight, RotateCw, Wallet } from 'lucide-svelte'
+  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
   import { formatMoney, parseBackendAmount } from '$lib/money'
   import { formatActivityTime } from '$lib/time'
@@ -61,7 +61,15 @@
   )
 
   function hrefOf(b: MyBillDto): string {
-    return b.kind === 'split' ? `/split/${b.public_id}` : `/group/${b.public_id}`
+    if (b.kind === 'split') return `/split/${b.public_id}`
+    if (b.kind === 'goal') return `/goal/${b.public_id}`
+    return `/group/${b.public_id}`
+  }
+
+  function iconOf(b: MyBillDto) {
+    if (b.kind === 'split') return ReceiptText
+    if (b.kind === 'goal') return Target
+    return Users
   }
 
   function netOf(b: MyBillDto): number | null {
@@ -159,8 +167,10 @@
                 class:text-[#7c6aff]={b.kind === 'split'}
                 class:bg-[rgba(106,255,212,0.12)]={b.kind === 'group'}
                 class:text-[#6affd4]={b.kind === 'group'}
+                class:bg-[rgba(255,106,142,0.12)]={b.kind === 'goal'}
+                class:text-[#ff6a8e]={b.kind === 'goal'}
               >
-                <Icon icon={b.kind === 'split' ? ReceiptText : Users} size={20} />
+                <Icon icon={iconOf(b)} size={20} />
               </div>
               <div class="flex-1 min-w-0">
                 <div class="font-bold text-[15px] truncate">{b.title}</div>

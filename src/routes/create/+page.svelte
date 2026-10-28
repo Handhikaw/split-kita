@@ -4,10 +4,13 @@
   import Icon from '$lib/components/ui/Icon.svelte'
   import { ArrowLeft, Check, LoaderCircle, ReceiptText, Target, Users } from 'lucide-svelte'
   import Avatar from '$lib/components/ui/Avatar.svelte'
+  import MoneyInput from '$lib/components/ui/MoneyInput.svelte'
   import GradientPicker from '$lib/components/ui/GradientPicker.svelte'
-  import { toastStore, formatRp, GRADIENTS } from '$lib/stores.svelte'
+  import { toastStore, GRADIENTS } from '$lib/stores.svelte'
+  import { formatMoney } from '$lib/money'
   import { ApiError, toUserMessage } from '$lib/api/client'
   import { createGroupBill, getGroupBill, joinGroupBill, upsertParticipantApi } from '$lib/api/group'
+  import { createGoalBill } from '$lib/api/goal'
   import { createSplitBill } from '$lib/api/split'
   import { ensureAuth, getUserId, setClaimedParticipant } from '$lib/identity'
   import type { BillType, Currency } from '$lib/types'
@@ -21,10 +24,17 @@
   let customCurrency= $state('')
   let creatorName   = $state('')
   let creatorGrad   = $state(GRADIENTS[0])
+  let goalTarget    = $state<number | null>(null)
+  let goalDescription = $state('')
   let submitting    = $state(false)
 
   // ── Derived ────────────────────────────────────────────
-  const canSubmit = $derived(title.trim().length > 0 && creatorName.trim().length > 0)
+  const effectiveCurrency = $derived(currency === 'OTHER' ? customCurrency.trim() || 'IDR' : currency)
+  const canSubmit = $derived(
+    title.trim().length > 0 &&
+      creatorName.trim().length > 0 &&
+      (billType !== 'goal' || (goalTarget ?? 0) > 0)
+  )
   const charCount = $derived(title.length)
 
   const CURRENCIES: { code: Currency; flag: string; label: string }[] = [
@@ -68,7 +78,6 @@
     submitting = true
 
     try {
-      const effectiveCurrency = currency === 'OTHER' ? customCurrency.trim() || 'IDR' : currency
       const creator = creatorName.trim()
 
       if (billType === 'group') {
@@ -113,7 +122,42 @@
         return
       }
 
-      // TODO: endpoint patungan belum ada.
+      // Patungan: kontribusi bebas, target nominal wajib.
+      if (billType === 'goal') {
+        if (!goalTarget || goalTarget <= 0) {
+          toastStore.show('Isi target nominal dulu')
+          return
+        }
+
+        await ensureAuth()
+        const uid = getUserId() ?? undefined
+        const res = await createGoalBill({
+          title: title.trim(),
+          currency: effectiveCurrency,
+          targetAmount: goalTarget,
+          ...(goalDescription.trim() ? { description: goalDescription.trim() } : {}),
+          creatorName: creator
+        })
+
+        setClaimedParticipant(res.public_id, res.owner_participant_id)
+        if (uid != null) {
+          try {
+            await upsertParticipantApi(res.public_id, {
+              id: res.owner_participant_id,
+              name: creator,
+              user_id: uid
+            })
+          } catch {
+            // dashboard menyusul setelah link berhasil (via klaim)
+          }
+        }
+
+        toastStore.show(`✓ Patungan "${title.trim()}" dibuat!`)
+        submitting = false
+        goto(`/goal/${res.public_id}`)
+        return
+      }
+
       if (billType === 'split') {
         await ensureAuth()
         const uid = getUserId() ?? undefined
@@ -153,9 +197,6 @@
         goto(`/split/${res.public_id}`)
         return
       }
-
-      await new Promise((r) => setTimeout(r, 900))
-      toastStore.show(`✓ ${TYPE_META[billType].label} "${title.trim()}" dibuat!`)
     } catch (e) {
       const msg = e instanceof ApiError && e.status === 404 ? 'Endpoint tidak ditemukan.' : toUserMessage(e)
       toastStore.show(msg)
@@ -290,19 +331,49 @@
         </div>
       </div>
 
-      <!-- Date row -->
-      <div class="flex gap-2">
-        <div class="flex-1">
-          <label for="dateStart" class="sk-label">Tanggal</label>
-          <input id="dateStart" type="date" bind:value={dateStart} class="sk-input text-sm" />
+      {#if billType === 'goal'}
+        <div>
+          <label for="goalTarget" class="sk-label">
+            Target Nominal <span class="text-[#ff6a8e] text-sm leading-none">*</span>
+          </label>
+          <MoneyInput
+            id="goalTarget"
+            bind:value={goalTarget}
+            currency={effectiveCurrency}
+            placeholder="cth. 1.500.000"
+            label="Target nominal"
+            class="text-base font-bold"
+          />
+          <p class="text-[11px] text-sk-text3 mt-1.5">Total dana yang ingin dikumpulkan.</p>
         </div>
-        {#if billType === 'group'}
+        <div>
+          <label for="goalDesc" class="sk-label">Deskripsi</label>
+          <textarea
+            id="goalDesc"
+            bind:value={goalDescription}
+            placeholder="cth. Kado perpisahan Pak Rudi"
+            maxlength={120}
+            rows="2"
+            class="sk-input text-sm resize-none"
+          ></textarea>
+        </div>
+      {/if}
+
+      {#if billType !== 'goal'}
+        <!-- Date row -->
+        <div class="flex gap-2">
           <div class="flex-1">
-            <label for="dateEnd" class="sk-label">Sampai</label>
-            <input id="dateEnd" type="date" bind:value={dateEnd} class="sk-input text-sm" />
+            <label for="dateStart" class="sk-label">Tanggal</label>
+            <input id="dateStart" type="date" bind:value={dateStart} class="sk-input text-sm" />
           </div>
-        {/if}
-      </div>
+          {#if billType === 'group'}
+            <div class="flex-1">
+              <label for="dateEnd" class="sk-label">Sampai</label>
+              <input id="dateEnd" type="date" bind:value={dateEnd} class="sk-input text-sm" />
+            </div>
+          {/if}
+        </div>
+      {/if}
     </div>
 
     <!-- ── 3. CURRENCY ── -->
@@ -415,8 +486,13 @@
           </div>
           <div class="flex gap-1.5 flex-wrap">
             <span class="sk-tag sk-tag-violet">{TYPE_META[billType].label}</span>
-            <span class="sk-tag sk-tag-teal">{currency === 'OTHER' ? (customCurrency || 'CUSTOM') : currency}</span>
-            {#if dateStart}
+            <span class="sk-tag sk-tag-teal">{effectiveCurrency}</span>
+            {#if billType === 'goal' && goalTarget}
+              <span class="sk-tag sk-tag-pink">
+                Target {formatMoney(goalTarget, effectiveCurrency)}
+              </span>
+            {/if}
+            {#if billType !== 'goal' && dateStart}
               <span class="sk-tag sk-tag-yellow">
                 {new Date(dateStart).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}
               </span>

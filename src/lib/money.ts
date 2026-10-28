@@ -102,6 +102,22 @@ export function toBackendAmount(minor: number): string {
   return String(Math.round(minor))
 }
 
+/**
+ * Minor int -> string major sesuai kontrak `money.FromString` backend
+ * (IDR "150000", USD "10.50"). Dipakai endpoint yang mem-parse string
+ * sebagai major unit (patungan); beda dari `toBackendAmount` yang
+ * mengirim minor int.
+ */
+export function toBackendMajor(minor: number, currency = 'IDR'): string {
+  const { decimals } = currencyMeta(currency)
+  const value = Math.round(minor)
+  if (decimals === 0) return String(value)
+  const factor = 10 ** decimals
+  const whole = Math.trunc(value / factor)
+  const frac = Math.abs(value % factor)
+  return `${whole}.${String(frac).padStart(decimals, '0')}`
+}
+
 /** Bentuk minor int dari major (mis. dollar -> sen). Untuk kalkulasi. */
 export function toMinor(major: number, currency: string): number {
   return Math.round(major * 10 ** currencyMeta(currency).decimals)

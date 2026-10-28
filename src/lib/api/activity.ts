@@ -16,7 +16,7 @@ export interface ActivityDto {
 }
 
 /** Log aktivitas publik (model share-link, tanpa auth). */
-export function getActivities(publicId: string, limit = 20, resource: 'group-bill' | 'split-bills' = 'group-bill') {
+export function getActivities(publicId: string, limit = 20, resource: 'group-bill' | 'split-bills' | 'goal-bills' = 'group-bill') {
   return apiFetch<ActivityDto[]>(
     `/api/${resource}/${encodeURIComponent(publicId)}/activities?limit=${limit}`
   )
@@ -38,6 +38,18 @@ const STYLES: Record<string, ActionStyle> = {
   CREATE_SPLIT_BILL: {
     color: 'bg-pink-400',
     text: (a, t) => (t ? [a, ' membuat split bill ', t] : [a, ' membuat split bill'])
+  },
+  CREATE_GOAL_BILL: {
+    color: 'bg-pink-400',
+    text: (a, t, m) => (m ? [a, ' membuat patungan ', t, ` ${m}`] : [a, ' membuat patungan ', t])
+  },
+  ADD_CONTRIBUTION: {
+    color: 'bg-green-400',
+    text: (a, t, m) => (m ? [a, ' menambahkan kontribusi ', t, ` ${m}`] : [a, ' menambahkan kontribusi'])
+  },
+  DELETE_CONTRIBUTION: {
+    color: 'bg-red-400',
+    text: (a, t) => (t ? [a, ' menghapus kontribusi ', t] : [a, ' menghapus kontribusi'])
   },
   CREATE_EXPENSE: {
     color: 'bg-violet-400',

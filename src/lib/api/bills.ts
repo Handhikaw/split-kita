@@ -4,7 +4,7 @@ import { apiFetch } from '$lib/api/client'
 
 export interface MyBillDto {
   public_id: string
-  kind: 'split' | 'group'
+  kind: 'split' | 'group' | 'goal'
   title: string
   currency: string
   total_amount: string
