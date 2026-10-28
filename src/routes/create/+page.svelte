@@ -7,9 +7,9 @@
   import GradientPicker from '$lib/components/ui/GradientPicker.svelte'
   import { toastStore, formatRp, GRADIENTS } from '$lib/stores.svelte'
   import { ApiError, toUserMessage } from '$lib/api/client'
-  import { createGroupBill, getGroupBill, joinGroupBill } from '$lib/api/group'
+  import { createGroupBill, getGroupBill, joinGroupBill, upsertParticipantApi } from '$lib/api/group'
   import { createSplitBill } from '$lib/api/split'
-  import { ensureAuth, setClaimedParticipant } from '$lib/identity'
+  import { ensureAuth, getUserId, setClaimedParticipant } from '$lib/identity'
   import type { BillType, Currency } from '$lib/types'
 
   // ── State ──────────────────────────────────────────────
@@ -73,6 +73,7 @@
 
       if (billType === 'group') {
         await ensureAuth()
+        const uid = getUserId() ?? undefined
         const res = await createGroupBill({
           title: title.trim(),
           currency: effectiveCurrency,
@@ -80,14 +81,24 @@
         })
 
         // BE baru tidak auto-insert owner -> daftarkan creator sebagai peserta.
-        // BE lama me-return owner_participant_id -> klaim langsung.
+        // BE lama me-return owner_participant_id -> klaim + tautkan user langsung.
         // Join gagal (offline/ditolak) bukan fatal: bill sudah jadi,
         // ClaimModal di halaman group jadi jalan keluar.
         if (res.owner_participant_id) {
           setClaimedParticipant(res.public_id, res.owner_participant_id)
+          if (uid != null) {
+            try {
+              await upsertParticipantApi(
+                res.public_id,
+                { id: res.owner_participant_id, name: creator, user_id: uid }
+              )
+            } catch {
+              // dashboard menyusul setelah link berhasil (via klaim)
+            }
+          }
         } else {
           try {
-            await joinGroupBill(res.public_id, creator)
+            await joinGroupBill(res.public_id, creator, uid)
             const detail = await getGroupBill(res.public_id)
             const me = (detail.participants ?? []).find((p) => p.name === creator)
             if (me) setClaimedParticipant(res.public_id, me.participant_id)
@@ -105,19 +116,30 @@
       // TODO: endpoint patungan belum ada.
       if (billType === 'split') {
         await ensureAuth()
+        const uid = getUserId() ?? undefined
         const res = await createSplitBill({
           title: title.trim(),
           currency: effectiveCurrency,
           creator_name: creator
         })
 
-        // Split auto-insert owner (BE) -> klaim langsung. Fallback join
-        // bila response tidak bawa id (tahan dua versi, pola group).
+        // Split auto-insert owner (BE) -> klaim + tautkan user langsung.
+        // Fallback join bila response tidak bawa id (tahan dua versi, pola group).
         if (res.owner_participant_id) {
           setClaimedParticipant(res.public_id, res.owner_participant_id)
+          if (uid != null) {
+            try {
+              await upsertParticipantApi(
+                res.public_id,
+                { id: res.owner_participant_id, name: creator, user_id: uid }
+              )
+            } catch {
+              // dashboard menyusul setelah link berhasil (via klaim)
+            }
+          }
         } else {
           try {
-            await joinGroupBill(res.public_id, creator)
+            await joinGroupBill(res.public_id, creator, uid)
             const detail = await getGroupBill(res.public_id)
             const me = (detail.participants ?? []).find((p) => p.name === creator)
             if (me) setClaimedParticipant(res.public_id, me.participant_id)

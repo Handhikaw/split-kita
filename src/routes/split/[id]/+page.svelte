@@ -5,7 +5,7 @@
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
-  import SplitItemCard from '$lib/components/split/SplitItemCard.svelte'
+  import SplitItemCard, { type ItemRow } from '$lib/components/split/SplitItemCard.svelte'
   import SplitAdjustments, { type AdjustmentField } from '$lib/components/split/SplitAdjustments.svelte'
   import SplitSummary from '$lib/components/split/SplitSummary.svelte'
   import SplitBreakdown from '$lib/components/split/SplitBreakdown.svelte'
@@ -30,9 +30,11 @@
   import {
     clearClaim,
     getClaimedParticipant,
+    getUserId,
     setClaimedParticipant
   } from '$lib/identity'
   import { getActivities, mapActivityItem } from '$lib/api/activity'
+  import type { ParsedReceipt } from '$lib/ocr'
   import type { Activity } from '$lib/types'
 
   const publicId = $derived(page.params.id ?? '')
@@ -142,25 +144,47 @@
     await syncPayment()
   }
 
+  // ── Draft lokal: baris baru belum menyentuh server (tanpa log sampah).
+  //  id negatif = draft; tersimpan ke server saat commit pertama bernama.
+  let draftSeq = $state(0)
+  let drafts = $state<ItemRow[]>([])
+
   // ── Mutasi: item (default BELUM assign — user pilih sadar;
   //  "Semua" tersedia per baris untuk kasus borongan) ──
-  async function addItem() {
-    try {
-      await createExpenseItemApi(
-        publicId,
-        (bill as SplitBillView).expenseId,
-        { name: 'Item baru', price: 0, quantity: 1, participants: [] },
-        claimedOrUndefined()
-      )
-      await refreshAfterTotalChange()
-      toastStore.show('✓ Item ditambahkan — isi nama, harga, dan pilih peserta')
-    } catch (e) {
-      toastStore.show(toUserMessage(e))
-    }
+  function addItem() {
+    draftSeq -= 1
+    drafts = [...drafts, { id: draftSeq, name: '', price: null, quantity: 1, assignees: [] }]
   }
 
   async function commitItem(id: number, patch: { name: string; price: number; quantity: number }) {
     if (!bill) return
+    // Draft: POST hanya bila sudah bernama; kosong = tetap draft diam.
+    if (id < 0) {
+      if (!patch.name.trim()) {
+        toastStore.show('Isi nama item dulu')
+        return
+      }
+      try {
+        const draft = drafts.find((d) => d.id === id)
+        await createExpenseItemApi(
+          publicId,
+          (bill as SplitBillView).expenseId,
+          {
+            name: patch.name.trim(),
+            price: patch.price,
+            quantity: patch.quantity,
+            participants: draft?.assignees ?? []
+          },
+          claimedOrUndefined()
+        )
+        drafts = drafts.filter((d) => d.id !== id)
+        await refreshAfterTotalChange()
+        toastStore.show('✓ Item ditambahkan — pilih pesertanya')
+      } catch (e) {
+        toastStore.show(toUserMessage(e))
+      }
+      return
+    }
     try {
       await updateExpenseItemApi(publicId, bill.expenseId, id, patch, claimedOrUndefined())
       await refreshAfterTotalChange()
@@ -170,6 +194,19 @@
   }
 
   async function toggleAssignee(id: number, pid: number) {
+    // Draft: ubah lokal saja.
+    if (id < 0) {
+      drafts = drafts.map((d) => {
+        if (d.id !== id) return d
+        const has = d.assignees.includes(pid)
+        if (has && d.assignees.length === 1) {
+          toastStore.show('Minimal 1 peserta harus dipilih')
+          return d
+        }
+        return { ...d, assignees: has ? d.assignees.filter((x) => x !== pid) : [...d.assignees, pid] }
+      })
+      return
+    }
     if (!bill) return
     const item = items.find((i) => i.id === id)
     if (!item) return
@@ -193,6 +230,10 @@
   }
 
   async function assignAllItem(id: number) {
+    if (id < 0) {
+      drafts = drafts.map((d) => (d.id === id ? { ...d, assignees: allIds() } : d))
+      return
+    }
     if (!bill) return
     try {
       await updateExpenseItemApi(
@@ -209,6 +250,11 @@
   }
 
   async function deleteItem(id: number) {
+    // Draft kosong: buang lokal tanpa request.
+    if (id < 0) {
+      drafts = drafts.filter((d) => d.id !== id)
+      return
+    }
     if (!bill) return
     try {
       await deleteExpenseItemApi(publicId, bill.expenseId, id, claimedOrUndefined())
@@ -271,12 +317,20 @@
     // Ditunda: belum ada fitur tandai-lunas per settlement di backend.
   }
 
-  // ── Claim flow ──
-  function handleClaim(id: number) {
+  // ── Claim flow (link user agar bill masuk dashboard) ──
+  async function handleClaim(id: number) {
+    const p = participants.find((p) => p.id === id)
+    const uid = getUserId() ?? undefined
+    if (uid != null) {
+      try {
+        await upsertParticipantApi(publicId, { id, name: p?.name ?? '', user_id: uid }, claimedOrUndefined())
+      } catch {
+        // lanjut lokal; dashboard menyusul setelah link berhasil
+      }
+    }
     setClaimedParticipant(publicId, id)
     identityRev++
     showClaimModal = false
-    const p = participants.find((p) => p.id === id)
     toastStore.show(`✓ Kamu masuk sebagai ${p?.name ?? ''}`)
   }
 
@@ -285,11 +339,11 @@
     if (!clean) return
     const existing = participants.find((p) => p.name.toLowerCase() === clean.toLowerCase())
     if (existing) {
-      handleClaim(existing.id)
+      await handleClaim(existing.id)
       return
     }
     try {
-      await joinGroupBill(publicId, clean)
+      await joinGroupBill(publicId, clean, getUserId() ?? undefined)
       await load(false)
       const fresh = (bill?.participants ?? []).find((p) => p.name === clean)
       if (fresh) setClaimedParticipant(publicId, fresh.id)
@@ -302,11 +356,12 @@
   }
 
 
-  // ── OCR (simulasi): hasil -> POST per item (belum assign, user pilih) ──
-  async function applyOcr(detected: { name: string; price: number; qty: number }[]) {
+  // ── OCR: hasil scan -> POST per item (belum assign, user pilih) +
+  //  isi pajak/service/diskon HANYA yang masih 0 (tidak menimpa input user).
+  async function applyOcr(result: ParsedReceipt) {
     if (!bill) return
     try {
-      for (const it of detected) {
+      for (const it of result.items) {
         await createExpenseItemApi(
           publicId,
           (bill as SplitBillView).expenseId,
@@ -314,9 +369,17 @@
           claimedOrUndefined()
         )
       }
+      const fills: { tax?: number; charge?: number; discount?: number } = {}
+      if (result.tax > 0 && bill.tax === 0) fills.tax = result.tax
+      if (result.serviceCharge > 0 && bill.serviceCharge === 0) fills.charge = result.serviceCharge
+      if (result.discount > 0 && bill.discount === 0) fills.discount = result.discount
+      if (Object.keys(fills).length > 0) {
+        await updateExpenseApi(publicId, (bill as SplitBillView).expenseId, fills, claimedOrUndefined())
+      }
       showOcrModal = false
       await refreshAfterTotalChange()
-      toastStore.show(`✓ ${detected.length} item dari struk ditambahkan`)
+      const extra = Object.keys(fills).length > 0 ? ' + pajak/service/diskon otomatis' : ''
+      toastStore.show(`✓ ${result.items.length} item dari struk ditambahkan${extra}`)
     } catch (e) {
       toastStore.show(toUserMessage(e))
     }
@@ -404,10 +467,10 @@
         <span class="text-[11px] text-sk-text2">{items.length} item</span>
       </div>
 
-      {#if items.length === 0}
+      {#if items.length === 0 && drafts.length === 0}
         <p class="text-xs text-sk-text3 text-center py-6">Belum ada item. Tambah manual atau scan struk.</p>
       {:else}
-        {#each items as item (item.id)}
+        {#each [...drafts, ...items] as item (item.id)}
           <SplitItemCard
             {item}
             {participants}

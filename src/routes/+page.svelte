@@ -1,14 +1,22 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { Check, Link2, Plus, ReceiptText, Sparkles, Target, Users, X } from 'lucide-svelte'
+  import { Check, Link2, Plus, ReceiptText, Sparkles, Target, Users, X, LayoutDashboard } from 'lucide-svelte'
   import { theme } from '$lib/stores.svelte'
+  import { getAccessToken } from '$lib/identity'
 
   // Scroll reveal
   let heroVisible = $state(false)
+  // Dashboard hanya relevan kalau device sudah punya identitas.
+  let loggedIn = $state(false)
 
   $effect(() => {
     heroVisible = true
+  })
+
+  onMount(() => {
+    loggedIn = getAccessToken() != null
   })
 </script>
 
@@ -38,6 +46,12 @@
   </div>
   <div class="flex items-center gap-2">
     <ThemeToggle />
+    {#if loggedIn}
+      <a href="/dashboard"
+        class="sk-btn-ghost text-xs px-4 py-2 no-underline">
+        <Icon icon={LayoutDashboard} size={14} strokeWidth={2} /> Dashboard
+      </a>
+    {/if}
     <a href="/create"
       class="sk-btn-primary text-xs px-4 py-2">
       <Icon icon={Plus} size={14} strokeWidth={2.5} /> Buat Tagihan

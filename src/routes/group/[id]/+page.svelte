@@ -106,6 +106,8 @@
   let showClaimModal = $state(false)
   let showShareModal = $state(false)
   let claimDismissed = $state(false)
+  // Reaktivitas klaim: localStorage tidak reaktif -> version counter.
+  let identityRev = $state(0)
 
   const expenses = $derived(bill?.expenses ?? [])
   const participants = $derived(bill?.participants ?? [])
@@ -117,7 +119,10 @@
   const filteredExpenses = $derived(
     activeTab === 'Semua' ? expenses : expenses.filter((e) => e.category === activeTab)
   )
-  const claimedId = $derived(getClaimedParticipant(publicId))
+  const claimedId = $derived.by(() => {
+    void identityRev
+    return getClaimedParticipant(publicId)
+  })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
 
   // Auto-buka claim: hanya kalau ada peserta + belum klaim + belum di-dismiss.
@@ -435,10 +440,25 @@
   }
 
   // ── Claim flow ──
-  function handleClaim(id: number) {
-    setClaimedParticipant(publicId, id)
-    showClaimModal = false
+  // Klaim = tautkan baris peserta ke user (syarat masuk dashboard),
+  // lalu simpan lokal. Gagal link bukan fatal (tetap bisa lihat/edit).
+  async function handleClaim(id: number) {
     const p = participants.find((p) => p.id === id)
+    const uid = getUserId() ?? undefined
+    if (uid != null) {
+      try {
+        await upsertParticipantApi(
+          publicId,
+          { id, name: p?.name ?? '', user_id: uid },
+          claimedOrUndefined()
+        )
+      } catch {
+        // lanjut lokal; dashboard menyusul setelah link berhasil
+      }
+    }
+    setClaimedParticipant(publicId, id)
+    identityRev++
+    showClaimModal = false
     toastStore.show(`✓ Kamu masuk sebagai ${p?.name ?? ''}`)
   }
 
@@ -448,14 +468,15 @@
     // Nama sudah ada -> klaim yang existing, jangan duplikat.
     const existing = participants.find((p) => p.name.toLowerCase() === clean.toLowerCase())
     if (existing) {
-      handleClaim(existing.id)
+      await handleClaim(existing.id)
       return
     }
     try {
-      await joinGroupBill(publicId, clean)
+      await joinGroupBill(publicId, clean, getUserId() ?? undefined)
       await load(false)
       const fresh = (bill?.participants ?? []).find((p) => p.name === clean)
       if (fresh) setClaimedParticipant(publicId, fresh.id)
+      identityRev++
       showClaimModal = false
       toastStore.show(`✓ Kamu gabung sebagai ${clean}`)
     } catch (e) {

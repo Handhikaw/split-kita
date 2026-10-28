@@ -4,11 +4,19 @@
   import { Trash2 } from 'lucide-svelte'
   import { formatMoney } from '$lib/money'
   import { toastStore } from '$lib/stores.svelte'
-  import type { SplitItem } from '$lib/api/split'
   import type { Participant } from '$lib/types'
 
+  /** Baris item untuk kartu: server (id > 0) atau draft lokal (id < 0). */
+  export interface ItemRow {
+    id: number
+    name: string
+    price: number | null
+    quantity: number
+    assignees: number[]
+  }
+
   interface Props {
-    item: SplitItem
+    item: ItemRow
     participants: Participant[]
     currency?: string
     /** Patch penuh (nama/qty/harga) — dipanggil saat blur bila berubah. */

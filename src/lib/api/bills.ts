@@ -1,0 +1,21 @@
+import { apiFetch } from '$lib/api/client'
+
+// ── DTO backend ──
+
+export interface MyBillDto {
+  public_id: string
+  kind: 'split' | 'group'
+  title: string
+  currency: string
+  total_amount: string
+  status: string
+  /** Net saya (minor-int string). Null = saya bukan peserta. */
+  my_net: string | null
+  member_count: number
+  updated_at: string
+}
+
+/** Daftar bill milik user (pembuat ATAU peserta). Butuh login (token). */
+export function getMyBills(limit = 20) {
+  return apiFetch<MyBillDto[]>(`/api/me/bills?limit=${limit}`, { auth: true })
+}

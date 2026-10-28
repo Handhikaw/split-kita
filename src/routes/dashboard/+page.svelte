@@ -1,0 +1,190 @@
+<script lang="ts">
+  import { goto } from '$app/navigation'
+  import { onMount } from 'svelte'
+  import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
+  import Icon from '$lib/components/ui/Icon.svelte'
+  import { ReceiptText, Users, Plus, ChevronRight, RotateCw, Wallet } from 'lucide-svelte'
+  import { toastStore } from '$lib/stores.svelte'
+  import { formatMoney, parseBackendAmount } from '$lib/money'
+  import { formatActivityTime } from '$lib/time'
+  import { ApiError, toUserMessage } from '$lib/api/client'
+  import { getMyBills, type MyBillDto } from '$lib/api/bills'
+  import { ensureAuth, getAccessToken } from '$lib/identity'
+
+  let bills = $state<MyBillDto[]>([])
+  let loading = $state(true)
+  let loadError = $state('')
+
+  async function load() {
+    loading = true
+    loadError = ''
+    try {
+      // Guard: tanpa identitas (backend mati/token gagal) -> landing.
+      const token = await ensureAuth()
+      if (!token && !getAccessToken()) {
+        toastStore.show('Masuk dulu untuk buka dashboard')
+        goto('/', { replaceState: true })
+        return
+      }
+      bills = await getMyBills()
+    } catch (e) {
+      loadError = e instanceof ApiError && e.status === 401 ? 'Sesi berakhir. Muat ulang.' : toUserMessage(e)
+      bills = []
+    } finally {
+      loading = false
+    }
+  }
+
+  onMount(() => {
+    void load()
+  })
+
+  const activeBills = $derived(bills.filter((b) => b.status === 'ACTIVE'))
+
+  /** Net per currency (campur currency tidak dijumlah — tidak jujur). */
+  const nets = $derived(
+    bills.reduce<Record<string, number>>((acc, b) => {
+      if (b.my_net == null) return acc
+      acc[b.currency] = (acc[b.currency] ?? 0) + parseBackendAmount(b.my_net, b.currency)
+      return acc
+    }, {})
+  )
+  const owed = $derived(
+    Object.entries(nets)
+      .filter(([, n]) => n < 0)
+      .map(([c, n]) => formatMoney(n, c))
+  )
+  const receivable = $derived(
+    Object.entries(nets)
+      .filter(([, n]) => n > 0)
+      .map(([c, n]) => formatMoney(n, c))
+  )
+
+  function hrefOf(b: MyBillDto): string {
+    return b.kind === 'split' ? `/split/${b.public_id}` : `/group/${b.public_id}`
+  }
+
+  function netOf(b: MyBillDto): number | null {
+    return b.my_net == null ? null : parseBackendAmount(b.my_net, b.currency)
+  }
+</script>
+
+<svelte:head>
+  <title>SplitKita — Dashboard</title>
+</svelte:head>
+
+<div class="min-h-dvh pb-28">
+  <!-- Header -->
+  <header class="px-5 pt-12 pb-0 flex items-center justify-between">
+    <div class="text-[17px] font-extrabold tracking-tight">
+      Split<span class="text-[#7c6aff]">Kita</span>
+      <span class="text-sk-text3 font-mono font-normal text-xs ml-1.5">dashboard</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <ThemeToggle />
+      <a href="/create" class="sk-btn-primary text-xs px-4 py-2" aria-label="Buat tagihan baru">
+        <Icon icon={Plus} size={14} strokeWidth={2.5} />
+      </a>
+    </div>
+  </header>
+
+  {#if loading}
+    <div class="px-5 pt-24 flex flex-col items-center gap-3 text-sk-text2">
+      <Icon icon={RotateCw} size={22} class="animate-spin" />
+      <p class="text-sm">Memuat dashboard…</p>
+    </div>
+  {:else if loadError}
+    <div class="px-5 pt-24 flex flex-col items-center gap-3 text-center">
+      <p class="text-sm font-semibold">{loadError}</p>
+      <button type="button" onclick={load} class="sk-btn-ghost px-5 py-2.5 text-sm">Coba lagi</button>
+    </div>
+  {:else}
+    <!-- ── SUMMARY ── -->
+    <div class="px-5 pt-6 pb-2 animate-fade-up animate-fade-up-1">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="sk-card p-4">
+          <div class="flex items-center gap-1.5 text-[11px] font-mono text-sk-text2 mb-1.5">
+            <Icon icon={Wallet} size={13} /> BILL AKTIF
+          </div>
+          <div class="text-2xl font-extrabold font-mono">{activeBills.length}</div>
+          <div class="text-[11px] text-sk-text3">dari {bills.length} total</div>
+        </div>
+        <div class="sk-card p-4">
+          <div class="text-[11px] font-mono text-sk-text2 mb-1.5">UTANG SAYA</div>
+          <div class="text-2xl font-extrabold font-mono text-[#ff6a8e]">
+            {owed.length > 0 ? owed[0] : formatMoney(0, 'IDR')}
+          </div>
+          {#if owed.length > 1}
+            <div class="text-[11px] text-sk-text3">+{owed.length - 1} currency lain</div>
+          {:else}
+            <div class="text-[11px] text-sk-text3">yang harus dibayar</div>
+          {/if}
+        </div>
+        <div class="sk-card p-4 col-span-2 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-sk-text2 mb-1.5">PIUTANG SAYA</div>
+            <div class="text-2xl font-extrabold font-mono text-[#4ade80]">
+              {receivable.length > 0 ? receivable[0] : formatMoney(0, 'IDR')}
+            </div>
+            <div class="text-[11px] text-sk-text3">yang akan diterima</div>
+          </div>
+          <a href="/create" class="sk-btn-gradient text-xs px-4 py-2.5 no-underline">
+            <Icon icon={Plus} size={14} strokeWidth={2.5} /> Buat Baru
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RECENT ── -->
+    <div class="px-5 pt-4 animate-fade-up animate-fade-up-2">
+      <span class="sk-section-title">Terakhir Aktif</span>
+
+      {#if bills.length === 0}
+        <div class="sk-card p-6 mt-3 text-center">
+          <p class="text-sm font-semibold mb-1">Belum ada bill</p>
+          <p class="text-xs text-sk-text2 mb-4">Buat tagihan pertama atau buka link dari teman.</p>
+          <a href="/create" class="sk-btn-primary text-xs px-4 py-2.5 no-underline inline-flex">+ Buat Tagihan</a>
+        </div>
+      {:else}
+        <div class="flex flex-col gap-2.5 mt-3">
+          {#each bills as b (b.public_id)}
+            {@const net = netOf(b)}
+            <a
+              href={hrefOf(b)}
+              class="sk-card sk-card-hover p-4 flex items-center gap-3 no-underline"
+            >
+              <div
+                class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                class:bg-[rgba(124,106,255,0.12)]={b.kind === 'split'}
+                class:text-[#7c6aff]={b.kind === 'split'}
+                class:bg-[rgba(106,255,212,0.12)]={b.kind === 'group'}
+                class:text-[#6affd4]={b.kind === 'group'}
+              >
+                <Icon icon={b.kind === 'split' ? ReceiptText : Users} size={20} />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-[15px] truncate">{b.title}</div>
+                <div class="text-[11px] font-mono text-sk-text2 mt-0.5 truncate">
+                  {formatMoney(parseBackendAmount(b.total_amount, b.currency), b.currency)}
+                  · {b.member_count} orang · {formatActivityTime(b.updated_at)}
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                {#if net != null && net !== 0}
+                  <div
+                    class="text-xs font-bold font-mono"
+                    class:text-[#ff6a8e]={net < 0}
+                    class:text-[#4ade80]={net > 0}
+                  >
+                    {net > 0 ? '+' : ''}{formatMoney(net, b.currency)}
+                  </div>
+                {/if}
+                <Icon icon={ChevronRight} size={15} class="text-sk-text3 ml-auto mt-1" />
+              </div>
+            </a>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</div>

@@ -99,10 +99,11 @@ export function getGroupBill(publicId: string) {
  * /api/group-bill/:id/join dan /api/group-bills/:id/join me-return 404).
  * Response join kosong/tanpa data -> refetch detail untuk dapat id baru.
  */
-export function joinGroupBill(publicId: string, name: string) {
+export function joinGroupBill(publicId: string, name: string, userId?: number) {
   return apiFetch<unknown>(`/api/split-bills/${encodeURIComponent(publicId)}/join`, {
     method: 'POST',
-    body: { name },
+    // user_id menautkan baris peserta ke user (syarat masuk dashboard).
+    body: userId != null ? { name, user_id: userId } : { name },
     auth: true
   })
 }
@@ -141,9 +142,12 @@ export function recordPaymentApi(publicId: string, input: RecordPaymentInput) {
 }
 
 export interface UpsertParticipantInput {
+  /** Id baris peserta (untuk klaim/link). Absent = baris baru. */
+  id?: number
   name: string
-  /** Wajib dikirim — BE dereference pointer ini (omit = 500). */
-  is_owner: boolean
+  /** Wajib untuk baris baru (BE lama dereference; BE baru nil-guard).
+   *  Diomit saat klaim agar status owner tidak tersentuh. */
+  is_owner?: boolean
   user_id?: number
 }
 

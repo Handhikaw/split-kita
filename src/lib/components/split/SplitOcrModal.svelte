@@ -2,47 +2,85 @@
   import { fade, fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { ScanLine, Scan, Camera, FileImage, Loader2, CheckCircle2, Plus } from 'lucide-svelte'
+  import { ScanLine, Scan, Camera, FileImage, CheckCircle2, Plus, TriangleAlert } from 'lucide-svelte'
   import { formatMoney } from '$lib/money'
+  import { downscaleImage, parseReceiptText, recognizeReceipt, type ParsedReceipt } from '$lib/ocr'
 
   interface Props {
     currency?: string
-    onApply: (items: { name: string; price: number; qty: number }[]) => void
+    onApply: (result: ParsedReceipt) => void
     onClose: () => void
   }
 
   let { currency = 'IDR', onApply, onClose }: Props = $props()
 
-  // SIMULASI (belum ada OCR backend): daftar struk pura-pura + delay.
-  // Kontrak onApply sama persis dengan OCR asli nanti: [{name, price minor-int, qty}].
-  type OcrStep = 'idle' | 'scanning' | 'done'
+  type OcrStep = 'idle' | 'reading' | 'done'
   let ocrStep = $state<OcrStep>('idle')
+  let stage = $state('')
+  let progress = $state(0)
+  let error = $state<string | null>(null)
+  let detected = $state<ParsedReceipt | null>(null)
+  let ocrSelected = $state<boolean[]>([])
 
-  const OCR_DETECTED = [
-    { name: 'Nasi Ayam Kampung', qty: 2, price: 38000 },
-    { name: 'Jus Jeruk Peras', qty: 3, price: 20000 },
-    { name: 'Pisang Goreng Keju', qty: 1, price: 28000 },
-    { name: 'Es Teh Manis', qty: 4, price: 12000 }
-  ]
+  let fileInput = $state<HTMLInputElement | undefined>()
+  let useCamera = $state(false)
 
-  let ocrSelected = $state<boolean[]>(OCR_DETECTED.map(() => true))
+  function pickFile(camera: boolean) {
+    useCamera = camera
+    fileInput?.click()
+  }
 
-  async function startOcr() {
-    ocrStep = 'scanning'
-    ocrSelected = OCR_DETECTED.map(() => true)
-    await new Promise((r) => setTimeout(r, 2400))
-    ocrStep = 'done'
+  async function handleFile(e: Event) {
+    const input = e.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+
+    ocrStep = 'reading'
+    error = null
+    progress = 0
+    stage = 'Menyiapkan…'
+    try {
+      const small = await downscaleImage(file)
+      stage = 'Membaca struk…'
+      const text = await recognizeReceipt(small, (p) => {
+        stage = p.stage
+        progress = p.progress
+      })
+      const parsed = parseReceiptText(text, currency)
+      if (parsed.items.length === 0) {
+        error = 'Tidak ada item terbaca. Coba foto lebih tegak & terang, atau tambah manual.'
+        ocrStep = 'idle'
+        return
+      }
+      detected = parsed
+      ocrSelected = parsed.items.map(() => true)
+      ocrStep = 'done'
+    } catch (err) {
+      console.error(err)
+      error = 'Gagal membaca struk. Coba lagi atau tambah manual.'
+      ocrStep = 'idle'
+    }
   }
 
   function close() {
     ocrStep = 'idle'
+    error = null
     onClose()
   }
 
   function apply() {
-    onApply(OCR_DETECTED.filter((_, i) => ocrSelected[i]).map((it) => ({ ...it })))
-    ocrStep = 'idle'
+    if (!detected) return
+    onApply({
+      ...detected,
+      items: detected.items.filter((_, i) => ocrSelected[i])
+    })
   }
+
+  const selectedCount = $derived(ocrSelected.filter(Boolean).length)
+  const adjFound = $derived(
+    detected ? detected.tax + detected.serviceCharge + detected.discount : 0
+  )
 </script>
 
 <div
@@ -75,75 +113,68 @@
     </div>
 
     <div class="px-5 pb-4">
-      {#if ocrStep === 'idle'}
+      {#if error}
         <div
-          class="border-2 border-dashed border-sk rounded-sk p-8 mb-4 text-center hover:border-[#7c6aff] transition-all duration-200 cursor-pointer"
-          onclick={startOcr}
-          role="button"
-          tabindex="0"
-          onkeydown={(e) => e.key === 'Enter' && startOcr()}
+          class="mb-4 px-3.5 py-2.5 rounded-sk-sm bg-red-500/8 border border-red-500/25 text-xs text-sk-text2 flex items-start gap-2"
         >
-          <Icon icon={Scan} size={36} strokeWidth={1.25} class="text-sk-text3 mx-auto mb-3" />
-          <p class="text-sm font-semibold text-sk-text2 mb-1">Drop foto struk di sini</p>
-          <p class="text-xs text-sk-text3 mb-5">atau pilih dari galeri / ambil foto</p>
-          <div class="flex gap-2 justify-center">
-            <button
-              type="button"
-              onclick={(e) => {
-                e.stopPropagation()
-                startOcr()
-              }}
-              class="sk-btn-primary px-4 py-2 text-xs gap-1.5"
-            >
-              <Icon icon={Camera} size={13} strokeWidth={2} />
-              Kamera
-            </button>
-            <button
-              type="button"
-              onclick={(e) => {
-                e.stopPropagation()
-                startOcr()
-              }}
-              class="sk-btn-ghost px-4 py-2 text-xs gap-1.5"
-            >
-              <Icon icon={FileImage} size={13} strokeWidth={1.75} />
-              Galeri
-            </button>
-          </div>
+          <Icon icon={TriangleAlert} size={14} class="text-red-400 flex-shrink-0 mt-px" />
+          <span>{error}</span>
         </div>
-      {:else if ocrStep === 'scanning'}
-        <div class="flex flex-col items-center py-10 gap-5">
-          <div class="relative">
-            <Icon icon={ScanLine} size={44} strokeWidth={1.25} class="text-[#7c6aff]" />
-            <div class="absolute inset-0 flex items-center justify-center">
-              <Icon icon={Loader2} size={22} strokeWidth={2} class="text-[#7c6aff] animate-spin" />
+      {/if}
+
+      {#if ocrStep === 'idle' || ocrStep === 'reading'}
+        <div
+          class="border-2 border-dashed border-sk rounded-sk p-8 mb-4 text-center hover:border-[#7c6aff] transition-all duration-200"
+        >
+          {#if ocrStep === 'reading'}
+            <Icon icon={Scan} size={36} strokeWidth={1.25} class="text-[#7c6aff] mx-auto mb-3 animate-pulse" />
+            <p class="text-sm font-semibold text-sk-text2 mb-1">{stage}</p>
+            <div class="h-1.5 rounded-full bg-sk-surface2 overflow-hidden mt-4 mb-2">
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                style="width:{Math.round(progress * 100)}%;background:#7c6aff"
+              ></div>
             </div>
-          </div>
-          <p class="text-sm font-semibold text-sk-text2">Membaca struk...</p>
-          <div class="flex items-center gap-2">
-            {#each ['Mendeteksi', 'Membaca harga', 'Validasi'] as step, i}
-              <div class="flex items-center gap-2">
-                <div
-                  class="h-1 w-14 rounded-full transition-all duration-700"
-                  style="background:{i === 0 ? '#7c6aff' : 'var(--sk-border)'}"
-                ></div>
-                {#if i < 2}<div class="w-1 h-1 rounded-full bg-sk-border"></div>{/if}
-              </div>
-            {/each}
-          </div>
-          <p class="text-xs text-sk-text3">Memproses gambar...</p>
+            <p class="text-xs text-sk-text3">{Math.round(progress * 100)}% · seluruhnya di HP ini</p>
+          {:else}
+            <Icon icon={Scan} size={36} strokeWidth={1.25} class="text-sk-text3 mx-auto mb-3" />
+            <p class="text-sm font-semibold text-sk-text2 mb-1">Drop foto struk di sini</p>
+            <p class="text-xs text-sk-text3 mb-5">atau pilih dari galeri / ambil foto</p>
+            <div class="flex gap-2 justify-center">
+              <button type="button" onclick={() => pickFile(true)} class="sk-btn-primary px-4 py-2 text-xs gap-1.5">
+                <Icon icon={Camera} size={13} strokeWidth={2} />
+                Kamera
+              </button>
+              <button type="button" onclick={() => pickFile(false)} class="sk-btn-ghost px-4 py-2 text-xs gap-1.5">
+                <Icon icon={FileImage} size={13} strokeWidth={1.75} />
+                Galeri
+              </button>
+            </div>
+          {/if}
         </div>
-      {:else}
+        <input
+          type="file"
+          accept="image/*"
+          capture={useCamera ? 'environment' : undefined}
+          class="hidden"
+          aria-label="Pilih foto struk"
+          bind:this={fileInput}
+          onchange={handleFile}
+        />
+        <button type="button" onclick={close} class="w-full text-center text-xs text-sk-text2 hover:text-[#7c6aff] transition-colors">
+          atau tambah manual
+        </button>
+      {:else if detected}
         <div class="mb-5">
           <div class="flex items-center gap-2 mb-3">
             <Icon icon={CheckCircle2} size={14} strokeWidth={2} class="text-green-400" />
             <span class="text-xs font-semibold text-sk-text2">
-              {OCR_DETECTED.length} item terdeteksi — pilih yang ingin ditambahkan
+              {detected.items.length} item terbaca — pilih yang ingin ditambahkan
             </span>
           </div>
 
           <div class="flex flex-col gap-2">
-            {#each OCR_DETECTED as item, i}
+            {#each detected.items as item, i}
               <button
                 type="button"
                 onclick={() => (ocrSelected[i] = !ocrSelected[i])}
@@ -172,16 +203,23 @@
               </button>
             {/each}
           </div>
+
+          {#if adjFound > 0}
+            <p class="text-[11px] text-sk-text2 mt-3 leading-relaxed">
+              Terdeteksi juga pajak/service/diskon — otomatis terisi bila masih kosong
+              (tidak menimpa yang sudah diisi).
+            </p>
+          {/if}
         </div>
 
         <button
           type="button"
           onclick={apply}
-          disabled={!ocrSelected.some(Boolean)}
+          disabled={selectedCount === 0}
           class="w-full sk-btn-primary py-3 gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Icon icon={CheckCircle2} size={15} strokeWidth={2} />
-          Tambahkan {ocrSelected.filter(Boolean).length} Item ke Tagihan
+          Tambahkan {selectedCount} Item ke Tagihan
         </button>
       {/if}
     </div>
