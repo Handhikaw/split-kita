@@ -15,6 +15,9 @@ export interface MyBillDto {
   /** Khusus goal; null/absent untuk split/group. */
   target_amount?: string
   collected_amount?: string
+  plan: string
+  read_only: boolean
+  expired_at: string | null
   updated_at: string
 }
 

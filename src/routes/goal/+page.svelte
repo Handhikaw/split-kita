@@ -2,9 +2,9 @@
   import { goto } from '$app/navigation'
   import { onMount } from 'svelte'
 
-  // Belum ada halaman daftar patungan; arahkan ke beranda.
+  // Daftar patungan sekarang ada di dashboard terfilter.
   onMount(() => {
-    goto('/', { replaceState: true })
+    goto('/dashboard?kind=goal', { replaceState: true })
   })
 </script>
 

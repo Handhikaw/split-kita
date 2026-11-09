@@ -2,10 +2,9 @@
   import { goto } from '$app/navigation'
   import { onMount } from 'svelte'
 
-  // Route /split versi dummy sudah diganti /split/[id] (baca dari API).
-  // Redirect sementara sampai ada halaman daftar bill.
+  // Daftar split bill sekarang ada di dashboard terfilter.
   onMount(() => {
-    goto('/', { replaceState: true })
+    goto('/dashboard?kind=split', { replaceState: true })
   })
 </script>
 

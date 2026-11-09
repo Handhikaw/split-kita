@@ -95,11 +95,11 @@ export function parseUserInput(raw: string, currency: string): number | null {
 export function formatMoney(minor: number | null | undefined, currency = 'IDR'): string {
   const { decimals, locale, symbol } = currencyMeta(currency)
   const value = (minor ?? 0) / 10 ** decimals
-  const grouped = value.toLocaleString(locale, {
+  const grouped = Math.abs(value).toLocaleString(locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals
   })
-  return `${symbol}${grouped}`
+  return `${value < 0 ? '-' : ''}${symbol}${grouped}`
 }
 
 /**

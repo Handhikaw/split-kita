@@ -13,13 +13,30 @@
     unitLabel?: string
     memberCount: number
     total: number
+    /** Khusus patungan: target total (opsional). */
+    target?: number
     currency?: string
     shareUrl: string
     onClose: () => void
   }
 
-  let { title, itemCount, unitLabel = 'item', memberCount, total, currency = 'IDR', shareUrl, onClose }: Props =
-    $props()
+  let {
+    title,
+    itemCount,
+    unitLabel = 'item',
+    memberCount,
+    total,
+    target,
+    currency = 'IDR',
+    shareUrl,
+    onClose
+  }: Props = $props()
+
+  const shareLine = $derived(
+    target != null
+      ? `Terkumpul ${formatMoney(total, currency)} dari ${formatMoney(target, currency)}`
+      : `${formatMoney(total, currency)} · ${memberCount} orang`
+  )
 
   function copyLink() {
     navigator.clipboard?.writeText(shareUrl).then(
@@ -31,7 +48,7 @@
   async function systemShare() {
     const data = {
       title: `SplitKita — ${title || 'Split Bill'}`,
-      text: `${title || 'Split Bill'} · ${formatMoney(total, currency)} · ${memberCount} orang`,
+      text: `${title || 'Split Bill'} · ${shareLine}`,
       url: shareUrl
     }
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
@@ -47,8 +64,8 @@
   }
 
   function openChannel(kind: 'wa' | 'tg') {
-    const text = encodeURIComponent(`${title || 'Split Bill'} · ${formatMoney(total, currency)}\n${shareUrl}`)
-    const url = kind === 'wa' ? `https://wa.me/?text=${text}` : `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(title || 'Split Bill')}`
+    const text = encodeURIComponent(`${title || 'Split Bill'} · ${shareLine}\n${shareUrl}`)
+    const url = kind === 'wa' ? `https://wa.me/?text=${text}` : `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`${title || 'Split Bill'} · ${shareLine}`)}`
     window.open(url, '_blank', 'noopener')
   }
 
@@ -98,7 +115,10 @@
         </div>
         <div class="text-right">
           <div class="text-base font-extrabold font-mono text-[#7c6aff]">{formatMoney(total, currency)}</div>
-          <div class="text-[10px] text-sk-text2">Grand Total</div>
+          <div class="text-[10px] text-sk-text2">{target != null ? 'Terkumpul' : 'Grand Total'}</div>
+          {#if target != null}
+            <div class="text-[10px] text-sk-text3">dari {formatMoney(target, currency)}</div>
+          {/if}
         </div>
       </div>
 

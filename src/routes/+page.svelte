@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { Check, Link2, Plus, ReceiptText, Sparkles, Target, Users, X, LayoutDashboard } from 'lucide-svelte'
+  import { Check, Link2, ReceiptText, Sparkles, Target, Users, X, LayoutDashboard } from 'lucide-svelte'
   import { theme } from '$lib/stores.svelte'
   import { fetchMe, getAccessToken, getProfile, type UserProfile } from '$lib/identity'
 
@@ -70,10 +70,6 @@
         </a>
       {/if}
     {/if}
-    <a href="/create"
-      class="sk-btn-primary text-xs px-4 py-2">
-      <Icon icon={Plus} size={14} strokeWidth={2.5} /> Buat Tagihan
-    </a>
   </div>
 </header>
 
@@ -101,8 +97,8 @@
     <a href="/create" class="sk-btn-gradient text-base py-3.5 justify-center">
       🚀 Mulai Sekarang — Gratis
     </a>
-    <a href="/group" class="sk-btn-ghost text-sm py-3 justify-center">
-      Lihat Contoh Tagihan →
+    <a href="/create?type=group" class="sk-btn-ghost text-sm py-3 justify-center">
+      Coba Group Bill →
     </a>
   </div>
 
@@ -192,21 +188,21 @@
         desc: 'Untuk satu tagihan, satu momen. Bayar bareng di restoran, scan struk, bagi otomatis.',
         color: 'from-violet-500/15 to-transparent', border: 'border-violet-500/30',
         tag: 'Gratis', tagClass: 'sk-tag-violet',
-        href: '/create',
+        href: '/create?type=split',
       },
       {
         icon: Users, title: 'Group Bill',
         desc: 'Banyak transaksi dalam satu grup. Liburan, nongkrong rutin — semua tercatat rapi.',
         color: 'from-teal-500/15 to-transparent', border: 'border-teal-500/30',
         tag: 'Gratis', tagClass: 'sk-tag-teal',
-        href: '/group',
+        href: '/create?type=group',
       },
       {
         icon: Target, title: 'Patungan',
         desc: 'Kumpulkan dana bersama untuk satu tujuan. Kado, sumbangan — lengkap dengan progress bar.',
         color: 'from-pink-500/15 to-transparent', border: 'border-pink-500/30',
         tag: 'Gratis', tagClass: 'sk-tag-pink',
-        href: '/create',
+        href: '/create?type=goal',
       },
     ] as card}
       <a href={card.href}

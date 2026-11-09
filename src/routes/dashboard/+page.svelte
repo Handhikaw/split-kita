@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
+  import { page } from '$app/state'
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
@@ -22,6 +23,14 @@
   let loading = $state(true)
   let loadError = $state('')
   let profile = $state<UserProfile | null>(null)
+  let activeKind = $state<'all' | 'split' | 'group' | 'goal'>('all')
+
+  const KIND_TABS = [
+    { id: 'all', label: 'Semua' },
+    { id: 'split', label: 'Split' },
+    { id: 'group', label: 'Group' },
+    { id: 'goal', label: 'Patungan' }
+  ] as const
 
   async function loadProfile() {
     profile = getProfile()
@@ -57,11 +66,18 @@
   }
 
   onMount(() => {
+    const kind = page.url.searchParams.get('kind')
+    if (kind === 'split' || kind === 'group' || kind === 'goal') {
+      activeKind = kind
+    }
     void load()
     void loadProfile()
   })
 
   const activeBills = $derived(bills.filter((b) => b.status === 'ACTIVE'))
+  const visibleBills = $derived(
+    activeKind === 'all' ? bills : bills.filter((b) => b.kind === activeKind)
+  )
 
   /** Net per currency (campur currency tidak dijumlah — tidak jujur). */
   const nets = $derived(
@@ -214,15 +230,39 @@
     <div class="px-5 pt-4 animate-fade-up animate-fade-up-2">
       <span class="sk-section-title">Terakhir Aktif</span>
 
-      {#if bills.length === 0}
+      <div class="flex gap-1.5 overflow-x-auto scrollbar-none mt-3">
+        {#each KIND_TABS as tab}
+          <button
+            type="button"
+            onclick={() => (activeKind = tab.id)}
+            class="flex-shrink-0 px-3.5 py-1.5 rounded-sk-pill text-xs font-semibold border transition-all duration-200"
+            class:bg-[#7c6aff]={activeKind === tab.id}
+            class:border-[#7c6aff]={activeKind === tab.id}
+            class:text-white={activeKind === tab.id}
+            class:border-sk={activeKind !== tab.id}
+            class:text-sk-text2={activeKind !== tab.id}
+            class:bg-sk-surface={activeKind !== tab.id}
+          >
+            {tab.label}
+          </button>
+        {/each}
+      </div>
+
+      {#if visibleBills.length === 0}
         <div class="sk-card p-6 mt-3 text-center">
-          <p class="text-sm font-semibold mb-1">Belum ada bill</p>
-          <p class="text-xs text-sk-text2 mb-4">Buat tagihan pertama atau buka link dari teman.</p>
+          <p class="text-sm font-semibold mb-1">
+            {bills.length === 0 ? 'Belum ada bill' : 'Tidak ada bill di kategori ini'}
+          </p>
+          <p class="text-xs text-sk-text2 mb-4">
+            {bills.length === 0
+              ? 'Buat tagihan pertama atau buka link dari teman.'
+              : 'Coba pilih tab lain atau buat tagihan baru.'}
+          </p>
           <a href="/create" class="sk-btn-primary text-xs px-4 py-2.5 no-underline inline-flex">+ Buat Tagihan</a>
         </div>
       {:else}
         <div class="flex flex-col gap-2.5 mt-3">
-          {#each bills as b (b.public_id)}
+          {#each visibleBills as b (b.public_id)}
             {@const net = netOf(b)}
             {@const goalTarget =
               b.kind === 'goal' && b.target_amount != null
@@ -253,6 +293,16 @@
               </div>
               <div class="flex-1 min-w-0">
                 <div class="font-bold text-[15px] truncate">{b.title}</div>
+                {#if b.plan === 'premium' || b.read_only}
+                  <div class="flex items-center gap-1 mt-1 flex-wrap">
+                    {#if b.plan === 'premium'}
+                      <span class="sk-tag sk-tag-violet text-[9px] px-1.5 py-0.5">PRO</span>
+                    {/if}
+                    {#if b.read_only}
+                      <span class="sk-tag sk-tag-yellow text-[9px] px-1.5 py-0.5">Read-only</span>
+                    {/if}
+                  </div>
+                {/if}
                 <div class="text-[11px] font-mono text-sk-text2 mt-0.5 truncate">
                   {#if b.kind !== 'goal'}
                     {formatMoney(parseBackendAmount(b.total_amount, b.currency), b.currency)} ·

@@ -329,6 +329,22 @@
     }
   }
 
+  async function handleLeaveBill() {
+    if (!claimedId) return
+    if (typeof window !== 'undefined' && !window.confirm('Keluar dari bill ini?')) return
+    try {
+      await deleteParticipantApi(publicId, claimedId, claimedId)
+      clearClaim(publicId)
+      claimDismissed = true
+      identityRev++
+      if (payerId === claimedId) payerId = null
+      await load(false)
+      toastStore.show('✓ Kamu keluar dari bill')
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    }
+  }
+
   async function markPaid(id: number) {
     if (readOnly) {
       toastStore.show('Bill ini read-only — upgrade ke Pro untuk lanjut')
@@ -495,8 +511,17 @@
         </button>
       </div>
     {:else if claimedName}
-      <div class="mx-5 mb-4 text-[11px] text-sk-text3 no-print">
-        Masuk sebagai <strong class="text-sk-text2">{claimedName}</strong>
+      <div class="mx-5 mb-4 flex items-center justify-between gap-2 text-[11px] text-sk-text3 no-print">
+        <span>Masuk sebagai <strong class="text-sk-text2">{claimedName}</strong></span>
+        {#if !isOwner && !readOnly}
+          <button
+            type="button"
+            onclick={handleLeaveBill}
+            class="font-bold text-sk-text3 hover:text-red-400 flex-shrink-0"
+          >
+            Keluar
+          </button>
+        {/if}
       </div>
     {/if}
 

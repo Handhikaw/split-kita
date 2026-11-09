@@ -1,5 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
+  import { page } from '$app/state'
+  import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
   import { ArrowLeft, Check, LoaderCircle, ReceiptText, Target, Users } from 'lucide-svelte'
@@ -34,6 +36,13 @@
       (billType !== 'goal' || (goalTarget ?? 0) > 0)
   )
   const charCount = $derived(title.length)
+
+  onMount(() => {
+    const type = page.url.searchParams.get('type')
+    if (type === 'split' || type === 'group' || type === 'goal') {
+      billType = type
+    }
+  })
 
   const CURRENCIES: { code: Currency; flag: string; label: string }[] = [
     { code: 'IDR', flag: '🇮🇩', label: 'Rupiah' },
