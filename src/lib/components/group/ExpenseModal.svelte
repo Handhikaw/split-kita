@@ -38,6 +38,8 @@
     onClose: () => void
     onSubmit: (draft: ExpenseDraft) => void
     onDelete?: (id: number) => void
+    /** Owner-only: sembunyikan tombol hapus expense. */
+    canDelete?: boolean
   }
 
   let {
@@ -48,7 +50,8 @@
     editing = null,
     onClose,
     onSubmit,
-    onDelete
+    onDelete,
+    canDelete = true
   }: Props = $props()
 
   const isEditing = $derived(editing != null)
@@ -483,7 +486,7 @@
 
     <!-- Footer -->
     <div class="px-5 pt-4 pb-8 border-t border-sk flex gap-2.5">
-      {#if isEditing && onDelete}
+      {#if isEditing && onDelete && canDelete}
         <button
           type="button"
           onclick={handleDeleteClick}

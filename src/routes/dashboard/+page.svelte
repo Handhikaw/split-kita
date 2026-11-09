@@ -3,17 +3,38 @@
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet } from 'lucide-svelte'
+  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet, LogOut, UserRound } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
   import { formatMoney, parseBackendAmount } from '$lib/money'
   import { formatActivityTime } from '$lib/time'
   import { ApiError, toUserMessage } from '$lib/api/client'
   import { getMyBills, type MyBillDto } from '$lib/api/bills'
-  import { ensureAuth, getAccessToken } from '$lib/identity'
+  import {
+    ensureAuth,
+    fetchMe,
+    getAccessToken,
+    getProfile,
+    logout,
+    type UserProfile
+  } from '$lib/identity'
 
   let bills = $state<MyBillDto[]>([])
   let loading = $state(true)
   let loadError = $state('')
+  let profile = $state<UserProfile | null>(null)
+
+  async function loadProfile() {
+    profile = getProfile()
+    const fresh = await fetchMe()
+    if (fresh) profile = fresh
+  }
+
+  function handleLogout() {
+    logout()
+    profile = null
+    toastStore.show('Berhasil keluar')
+    goto('/', { replaceState: true })
+  }
 
   async function load() {
     loading = true
@@ -37,6 +58,7 @@
 
   onMount(() => {
     void load()
+    void loadProfile()
   })
 
   const activeBills = $derived(bills.filter((b) => b.status === 'ACTIVE'))
@@ -95,6 +117,51 @@
       </a>
     </div>
   </header>
+
+  <div class="px-5 pt-5 animate-fade-up animate-fade-up-1">
+    {#if profile?.provider === 'google'}
+      <div class="sk-card p-3.5 flex items-center gap-3">
+        {#if profile.image}
+          <img
+            src={profile.image}
+            alt=""
+            class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-sk"
+            referrerpolicy="no-referrer"
+          />
+        {:else}
+          <div class="w-9 h-9 rounded-full flex items-center justify-center bg-[#7c6aff] text-white text-sm font-bold flex-shrink-0">
+            {profile.name?.[0]?.toUpperCase() ?? 'U'}
+          </div>
+        {/if}
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-bold truncate">{profile.name || 'Pengguna'}</div>
+          <div class="text-[11px] text-sk-text2 truncate">{profile.email}</div>
+        </div>
+        <span class="sk-tag {profile.is_premium ? 'sk-tag-violet' : 'sk-tag-teal'}">
+          {profile.is_premium ? 'PRO' : 'Free'}
+        </span>
+        <button
+          type="button"
+          onclick={handleLogout}
+          class="w-8 h-8 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 transition-all flex-shrink-0"
+          aria-label="Keluar"
+        >
+          <Icon icon={LogOut} size={14} />
+        </button>
+      </div>
+    {:else}
+      <a href="/login" class="sk-card sk-card-hover p-3.5 flex items-center gap-3 no-underline">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center bg-sk-surface2 text-sk-text2 flex-shrink-0">
+          <Icon icon={UserRound} size={16} />
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-bold">Mode tamu</div>
+          <div class="text-[11px] text-sk-text2 truncate">Masuk dengan Google agar data lintas device</div>
+        </div>
+        <span class="text-xs font-bold text-[#7c6aff] flex-shrink-0">Masuk →</span>
+      </a>
+    {/if}
+  </div>
 
   {#if loading}
     <div class="px-5 pt-24 flex flex-col items-center gap-3 text-sk-text2">

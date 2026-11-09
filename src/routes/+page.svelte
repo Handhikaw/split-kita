@@ -4,19 +4,24 @@
   import Icon from '$lib/components/ui/Icon.svelte'
   import { Check, Link2, Plus, ReceiptText, Sparkles, Target, Users, X, LayoutDashboard } from 'lucide-svelte'
   import { theme } from '$lib/stores.svelte'
-  import { getAccessToken } from '$lib/identity'
+  import { fetchMe, getAccessToken, getProfile, type UserProfile } from '$lib/identity'
 
   // Scroll reveal
   let heroVisible = $state(false)
   // Dashboard hanya relevan kalau device sudah punya identitas.
   let loggedIn = $state(false)
+  let profile = $state<UserProfile | null>(null)
 
   $effect(() => {
     heroVisible = true
   })
 
-  onMount(() => {
+  onMount(async () => {
     loggedIn = getAccessToken() != null
+    if (loggedIn) {
+      profile = getProfile()
+      profile = (await fetchMe()) ?? profile
+    }
   })
 </script>
 
@@ -46,11 +51,24 @@
   </div>
   <div class="flex items-center gap-2">
     <ThemeToggle />
-    {#if loggedIn}
-      <a href="/dashboard"
-        class="sk-btn-ghost text-xs px-4 py-2 no-underline">
-        <Icon icon={LayoutDashboard} size={14} strokeWidth={2} /> Dashboard
+    {#if profile?.provider === 'google'}
+      <a href="/dashboard" class="sk-btn-ghost text-xs px-3 py-2 no-underline" title={profile.name || 'Dashboard'}>
+        {#if profile.image}
+          <img src={profile.image} alt="" class="w-4 h-4 rounded-full object-cover" referrerpolicy="no-referrer" />
+        {:else}
+          <span class="w-4 h-4 rounded-full bg-[#7c6aff] text-white text-[9px] flex items-center justify-center">
+            {profile.name?.[0]?.toUpperCase() ?? 'U'}
+          </span>
+        {/if}
+        <span class="max-w-[64px] truncate">{profile.name || 'Dashboard'}</span>
       </a>
+    {:else}
+      <a href="/login" class="sk-btn-ghost text-xs px-3 py-2 no-underline">Masuk</a>
+      {#if loggedIn}
+        <a href="/dashboard" class="sk-btn-ghost text-xs px-3 py-2 no-underline">
+          <Icon icon={LayoutDashboard} size={14} strokeWidth={2} /> Dashboard
+        </a>
+      {/if}
     {/if}
     <a href="/create"
       class="sk-btn-primary text-xs px-4 py-2">

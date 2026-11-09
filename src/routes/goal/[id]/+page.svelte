@@ -399,7 +399,7 @@
           {contributions}
           {participants}
           currency={bill.currency}
-          readOnly={isExpired}
+          readOnly={isExpired || !isOwner}
           onDelete={handleDeleteContribution}
         />
       {/if}
@@ -463,6 +463,7 @@
     onClose={() => (showParticipantModal = false)}
     onAdd={(name) => handleAddParticipant(name)}
     onRemove={handleRemoveParticipant}
+    canRemove={isOwner}
     onDone={() => {
       showParticipantModal = false
       toastStore.show('✓ Anggota tersimpan')

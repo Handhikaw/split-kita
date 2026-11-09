@@ -37,6 +37,7 @@ interface GroupExpenseDto {
 interface GroupParticipantDto {
   participant_id: number
   name: string
+  is_owner: boolean
   total_paid: string
   total_owed: string
   net_balance: string
@@ -435,7 +436,8 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
   const participants: Participant[] = sortedParts.map((p) => ({
     id: p.participant_id,
     name: p.name,
-    grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id)
+    grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id),
+    isOwner: p.is_owner
   }))
 
   // Urutan stabil (DB tanpa ORDER BY): expenses + items by id.

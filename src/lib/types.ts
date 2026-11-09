@@ -21,6 +21,7 @@ export interface Participant {
   id: number
   name: string
   grad: string   // CSS gradient string
+  isOwner?: boolean
 }
 
 /** Nama kategori yang dikenal frontend (punya icon+warna di CATEGORY_META).

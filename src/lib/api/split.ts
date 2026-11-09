@@ -28,6 +28,7 @@ interface SplitItemDto {
 interface SplitParticipantDto {
   participant_id: number
   name: string
+  is_owner: boolean
   total_paid: string
   total_owed: string
   net_balance: string
@@ -144,7 +145,8 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
   const participants: Participant[] = sortedParts.map((p) => ({
     id: p.participant_id,
     name: p.name,
-    grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id)
+    grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id),
+    isOwner: p.is_owner
   }))
 
   const items: SplitItem[] = [...(dto.items ?? [])]

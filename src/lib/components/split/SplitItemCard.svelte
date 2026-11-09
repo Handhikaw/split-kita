@@ -19,6 +19,8 @@
     item: ItemRow
     participants: Participant[]
     currency?: string
+    /** Owner-only: sembunyikan tombol hapus item. */
+    canDelete?: boolean
     /** Patch penuh (nama/qty/harga) — dipanggil saat blur bila berubah. */
     onCommit: (id: number, patch: { name: string; price: number; quantity: number }) => void
     onDelete: (id: number) => void
@@ -26,7 +28,7 @@
     onAssignAll: (id: number) => void
   }
 
-  let { item, participants, currency = 'IDR', onCommit, onDelete, onToggleAssignee, onAssignAll }: Props =
+  let { item, participants, currency = 'IDR', canDelete = true, onCommit, onDelete, onToggleAssignee, onAssignAll }: Props =
     $props()
 
   // Draft lokal + resync dari server saat tidak diedit (pola MoneyInput).
@@ -68,14 +70,16 @@
       class="sk-input flex-1 text-sm"
       aria-label="Nama item"
     />
-    <button
-      type="button"
-      onclick={() => onDelete(item.id)}
-      class="w-8 h-8 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
-      aria-label="Hapus item"
-    >
-      <Icon icon={Trash2} size={13} strokeWidth={1.75} />
-    </button>
+    {#if canDelete || item.id < 0}
+      <button
+        type="button"
+        onclick={() => onDelete(item.id)}
+        class="w-8 h-8 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
+        aria-label="Hapus item"
+      >
+        <Icon icon={Trash2} size={13} strokeWidth={1.75} />
+      </button>
+    {/if}
   </div>
 
   <!-- Row 2: qty × harga = subtotal -->

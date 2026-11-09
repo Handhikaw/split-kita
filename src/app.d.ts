@@ -8,6 +8,27 @@ declare global {
 		// interface PageState {}
 		// interface Platform {}
 	}
+
+	interface GoogleCredentialResponse {
+		credential?: string;
+	}
+
+	interface GoogleAccounts {
+		id: {
+			initialize: (config: {
+				client_id: string;
+				callback: (response: GoogleCredentialResponse) => void;
+			}) => void;
+			renderButton: (
+				el: HTMLElement,
+				opts: { theme: string; size: string; text: string; shape: string; width: number }
+			) => void;
+		};
+	}
+
+	interface Window {
+		google?: { accounts: GoogleAccounts };
+	}
 }
 
 export {};

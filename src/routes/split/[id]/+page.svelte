@@ -109,6 +109,7 @@
     return getClaimedParticipant(publicId)
   })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
+  const isOwner = $derived(participants.find((p) => p.id === claimedId)?.isOwner ?? false)
 
   // Default payer: yang sudah tercatat membayar -> pengklaim.
   $effect(() => {
@@ -533,6 +534,7 @@
             {item}
             {participants}
             {currency}
+            canDelete={isOwner}
             onCommit={commitItem}
             onDelete={deleteItem}
             onToggleAssignee={toggleAssignee}
@@ -639,7 +641,7 @@
         <SettlementHistory
           payments={bill.settlementPayments}
           {currency}
-          canDelete={canMarkPaid && !readOnly}
+          canDelete={isOwner && !readOnly}
           onDelete={handleDeleteSettlement}
         />
       </div>
@@ -680,6 +682,7 @@
     onClose={() => (showParticipantModal = false)}
     onAdd={(name) => handleAddParticipant(name)}
     onRemove={handleRemoveParticipant}
+    canRemove={isOwner}
     onDone={() => {
       showParticipantModal = false
       toastStore.show('✓ Anggota tersimpan')

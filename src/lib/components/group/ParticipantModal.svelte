@@ -13,9 +13,11 @@
     onAdd: (name: string, grad: string) => void
     onRemove: (id: number) => void
     onDone: () => void
+    /** Owner-only: sembunyikan tombol hapus anggota. */
+    canRemove?: boolean
   }
 
-  let { participants, onClose, onAdd, onRemove, onDone }: Props = $props()
+  let { participants, onClose, onAdd, onRemove, onDone, canRemove = true }: Props = $props()
 
   let newParticipantName = $state('')
   let newGrad = $state<string>(GRADIENTS[0])
@@ -110,7 +112,7 @@
             <span class="flex-1 text-sm font-semibold">{p.name}</span>
             {#if i === 0}
               <span class="sk-tag sk-tag-violet">Admin</span>
-            {:else}
+            {:else if canRemove}
               <button
                 type="button"
                 onclick={() => onRemove(p.id)}

@@ -124,6 +124,7 @@
     return getClaimedParticipant(publicId)
   })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
+  const isOwner = $derived(participants.find((p) => p.id === claimedId)?.isOwner ?? false)
   const readOnly = $derived(bill?.readOnly ?? false)
   const premium = $derived(bill?.plan === 'premium')
   const maxParticipants = $derived(bill?.limits.maxParticipants ?? 0)
@@ -781,7 +782,7 @@
         <SettlementHistory
           payments={bill.settlementPayments}
           currency={bill.currency}
-          canDelete={canMarkPaid && !readOnly}
+          canDelete={isOwner && !readOnly}
           onDelete={handleDeleteSettlement}
         />
       </div>
@@ -828,6 +829,7 @@
     onClose={closeExpenseModal}
     onSubmit={handleModalSubmit}
     onDelete={handleDeleteExpense}
+    canDelete={isOwner}
   />
 {/if}
 
@@ -837,6 +839,7 @@
     onClose={() => (showParticipantModal = false)}
     onAdd={(name) => handleAddParticipant(name)}
     onRemove={handleRemoveParticipant}
+    canRemove={isOwner}
     onDone={() => {
       showParticipantModal = false
       toastStore.show('✓ Anggota tersimpan')
