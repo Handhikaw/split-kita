@@ -34,6 +34,7 @@ export interface GoalBillDto {
   expired_at: string | null
   plan: string
   read_only: boolean
+  viewer_is_premium: boolean
   limits: { max_participants: number; max_expenses: number }
   usage: { participant_count: number; expense_count: number }
   participants: GoalParticipantDto[] | null
@@ -74,9 +75,9 @@ export function createGoalBill(input: CreateGoalBillInput) {
   })
 }
 
-/** GET patungan publik (link share, tanpa auth). */
+/** GET patungan publik; token dikirim (bila ada) untuk viewer_is_premium. */
 export function getGoalBill(publicId: string) {
-  return apiFetch<GoalBillDto>(`/api/goal-bills/${encodeURIComponent(publicId)}`)
+  return apiFetch<GoalBillDto>(`/api/goal-bills/${encodeURIComponent(publicId)}`, { auth: true })
 }
 
 export interface AddContributionInput {
@@ -168,6 +169,7 @@ export interface GoalBillView {
   expiredAt: string | null
   plan: string
   readOnly: boolean
+  viewerIsPremium: boolean
   limits: { maxParticipants: number; maxExpenses: number }
   usage: { participantCount: number; expenseCount: number }
   participants: GoalParticipant[]
@@ -213,6 +215,7 @@ export function mapGoalBill(dto: GoalBillDto): GoalBillView {
     expiredAt: dto.expired_at,
     plan: dto.plan ?? 'free',
     readOnly: dto.read_only ?? false,
+    viewerIsPremium: dto.viewer_is_premium ?? false,
     limits: {
       maxParticipants: dto.limits?.max_participants ?? 0,
       maxExpenses: dto.limits?.max_expenses ?? 0

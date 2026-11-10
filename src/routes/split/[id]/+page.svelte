@@ -735,6 +735,9 @@
     total={totalAmount}
     {currency}
     {shareUrl}
+    publicId={publicId}
+    canExport={canMarkPaid}
+    onUpgrade={() => (window.location.href = '/upgrade')}
     onClose={() => (showShareModal = false)}
   />
 {/if}

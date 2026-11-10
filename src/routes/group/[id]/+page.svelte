@@ -125,6 +125,7 @@
   })
   const claimedName = $derived(participants.find((p) => p.id === claimedId)?.name)
   const isOwner = $derived(participants.find((p) => p.id === claimedId)?.isOwner ?? false)
+  const shareUrl = $derived(typeof window !== 'undefined' ? window.location.href : '')
   const readOnly = $derived(bill?.readOnly ?? false)
   const premium = $derived(bill?.plan === 'premium')
   const maxParticipants = $derived(bill?.limits.maxParticipants ?? 0)
@@ -891,7 +892,10 @@
     memberCount={participants.length}
     total={totalAmount}
     currency={bill.currency}
-    shareUrl={typeof window !== 'undefined' ? window.location.href : ''}
+    {shareUrl}
+    publicId={publicId}
+    canExport={canMarkPaid}
+    onUpgrade={() => (window.location.href = '/upgrade')}
     onClose={() => (showShareModal = false)}
   />
 {/if}

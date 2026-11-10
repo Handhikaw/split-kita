@@ -2,9 +2,10 @@
   import { fade, fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { Share2, Plus, Link2, Copy, MessageCircle, Send, FileText, CheckCircle2 } from 'lucide-svelte'
+  import { Share2, Plus, Link2, Copy, MessageCircle, Send, CheckCircle2, Download, FileSpreadsheet, FileText, Lock, LoaderCircle } from 'lucide-svelte'
   import { formatMoney } from '$lib/money'
   import { toastStore } from '$lib/stores.svelte'
+  import { downloadBillExport, type ExportFormat } from '$lib/api/export'
 
   interface Props {
     title: string
@@ -17,6 +18,10 @@
     target?: number
     currency?: string
     shareUrl: string
+    publicId: string
+    /** Export Premium (bill premium ATAU viewer premium). */
+    canExport?: boolean
+    onUpgrade?: () => void
     onClose: () => void
   }
 
@@ -29,8 +34,30 @@
     target,
     currency = 'IDR',
     shareUrl,
+    publicId,
+    canExport = false,
+    onUpgrade,
     onClose
   }: Props = $props()
+
+  let exporting = $state<ExportFormat | null>(null)
+  let exportError = $state('')
+
+  async function handleExport(format: ExportFormat) {
+    if (!canExport) {
+      onUpgrade?.()
+      return
+    }
+    exporting = format
+    exportError = ''
+    try {
+      await downloadBillExport(publicId, format)
+    } catch (e) {
+      exportError = e instanceof Error ? e.message : 'Export gagal'
+    } finally {
+      exporting = null
+    }
+  }
 
   const shareLine = $derived(
     target != null
@@ -67,12 +94,6 @@
     const text = encodeURIComponent(`${title || 'Split Bill'} · ${shareLine}\n${shareUrl}`)
     const url = kind === 'wa' ? `https://wa.me/?text=${text}` : `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`${title || 'Split Bill'} · ${shareLine}`)}`
     window.open(url, '_blank', 'noopener')
-  }
-
-  /** Tutup modal dulu agar tidak ikut ke dialog cetak, lalu print. */
-  function printReceipt() {
-    onClose()
-    setTimeout(() => window.print(), 100)
   }
 </script>
 
@@ -137,7 +158,7 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button
           type="button"
           onclick={() => openChannel('wa')}
@@ -160,16 +181,56 @@
           class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200"
         >
           <Icon icon={Copy} size={13} strokeWidth={1.75} />
-          Salin Link
+          Salin
         </button>
-        <button
-          type="button"
-          onclick={printReceipt}
-          class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200"
-        >
-          <Icon icon={FileText} size={13} strokeWidth={1.75} />
-          Cetak / PDF
-        </button>
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-sk">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-[11px] font-semibold text-sk-text2 flex items-center gap-1.5">
+            <Icon icon={Download} size={12} /> Export
+          </div>
+          {#if !canExport}
+            <span class="sk-tag sk-tag-violet text-[9px]">PRO</span>
+          {/if}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onclick={() => handleExport('csv')}
+            disabled={exporting != null}
+            class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200 disabled:opacity-50"
+          >
+            {#if exporting === 'csv'}
+              <Icon icon={LoaderCircle} size={13} class="animate-spin" />
+            {:else if canExport}
+              <Icon icon={FileSpreadsheet} size={13} strokeWidth={1.75} />
+            {:else}
+              <Icon icon={Lock} size={13} strokeWidth={1.75} />
+            {/if}
+            CSV
+          </button>
+          <button
+            type="button"
+            onclick={() => handleExport('pdf')}
+            disabled={exporting != null}
+            class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200 disabled:opacity-50"
+          >
+            {#if exporting === 'pdf'}
+              <Icon icon={LoaderCircle} size={13} class="animate-spin" />
+            {:else if canExport}
+              <Icon icon={FileText} size={13} strokeWidth={1.75} />
+            {:else}
+              <Icon icon={Lock} size={13} strokeWidth={1.75} />
+            {/if}
+            PDF
+          </button>
+        </div>
+        {#if !canExport}
+          <p class="text-[10px] text-sk-text3 mt-2">Export khusus Premium.</p>
+        {:else if exportError}
+          <p class="text-[10px] text-red-400 mt-2">{exportError}</p>
+        {/if}
       </div>
     </div>
 

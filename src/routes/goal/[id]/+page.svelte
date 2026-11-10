@@ -100,6 +100,7 @@
     maxParticipants > 0 && participants.length >= maxParticipants
   )
   const isExpired = $derived(readOnly)
+  const canExport = $derived(premium || (bill?.viewerIsPremium ?? false))
 
   const claimedId = $derived.by(() => {
     void identityRev
@@ -521,6 +522,9 @@
     target={target}
     currency={bill.currency}
     {shareUrl}
+    publicId={publicId}
+    canExport={canExport}
+    onUpgrade={() => (window.location.href = '/upgrade')}
     onClose={() => (showShareModal = false)}
   />
 {/if}
