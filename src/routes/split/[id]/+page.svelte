@@ -3,6 +3,7 @@
   import GroupHeader from '$lib/components/group/GroupHeader.svelte'
   import BalanceCard from '$lib/components/group/BalanceCard.svelte'
   import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
+  import SettlementPayModal from '$lib/components/group/SettlementPayModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
@@ -40,7 +41,7 @@
     deleteSettlementPaymentApi
   } from '$lib/api/settlement'
   import type { ParsedReceipt } from '$lib/ocr'
-  import type { Activity } from '$lib/types'
+  import type { Activity, Balance } from '$lib/types'
 
   const publicId = $derived(page.params.id ?? '')
 
@@ -86,6 +87,7 @@
   // ── Local UI state ──
   let activeParticipantId = $state(0)
   let showShareModal = $state(false)
+  let payTarget = $state<Balance | null>(null)
   let showOcrModal = $state(false)
   let showParticipantModal = $state(false)
   let showClaimModal = $state(false)
@@ -345,26 +347,32 @@
     }
   }
 
-  async function markPaid(id: number) {
+  function markPaid(id: number) {
     if (readOnly) {
       toastStore.show('Bill ini read-only — upgrade ke Pro untuk lanjut')
       return
     }
     const bal = balances.find((b) => b.id === id)
-    if (!bal || !bill) return
+    if (bal) payTarget = bal
+  }
+
+  async function submitSettlement(amount: number, note: string) {
+    if (!bill || !payTarget) return
     try {
       await addSettlementPaymentApi(
         publicId,
         {
-          fromParticipantId: bal.fromId,
-          toParticipantId: bal.toId,
-          amount: bal.amount,
-          currency: bill.currency
+          fromParticipantId: payTarget.fromId,
+          toParticipantId: payTarget.toId,
+          amount,
+          currency: bill.currency,
+          ...(note ? { note } : {})
         },
         claimedOrUndefined()
       )
+      payTarget = null
       await load(false)
-      toastStore.show('✓ Utang ditandai lunas')
+      toastStore.show('✓ Pembayaran dicatat')
     } catch (e) {
       toastStore.show(toUserMessage(e))
     }
@@ -724,6 +732,17 @@
       claimDismissed = true
       showClaimModal = false
     }}
+  />
+{/if}
+
+{#if payTarget && bill}
+  <SettlementPayModal
+    from={payTarget.from}
+    to={payTarget.to}
+    maxAmount={payTarget.amount}
+    currency={bill.currency}
+    onClose={() => (payTarget = null)}
+    onSubmit={submitSettlement}
   />
 {/if}
 

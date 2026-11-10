@@ -5,6 +5,7 @@
   import ExpenseCard from '$lib/components/group/ExpenseCard.svelte'
   import BalanceCard from '$lib/components/group/BalanceCard.svelte'
   import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
+  import SettlementPayModal from '$lib/components/group/SettlementPayModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
   import ExpenseModal, { type ExpenseDraft } from '$lib/components/group/ExpenseModal.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
@@ -27,7 +28,7 @@
     getGroupBill,
     joinGroupBill,
     mapGroupBill,
-    recordPaymentApi,
+    replaceExpensePaymentsApi,
     updateExpenseApi,
     updateExpenseItemApi,
     upsertParticipantApi,
@@ -46,7 +47,7 @@
     deleteSettlementPaymentApi
   } from '$lib/api/settlement'
   import { DEFAULT_CATEGORY_NAMES } from '$lib/types'
-  import type { Activity, Expense } from '$lib/types'
+  import type { Activity, Balance, Expense } from '$lib/types'
 
   const publicId = $derived(page.params.id ?? '')
 
@@ -107,6 +108,7 @@
   let showParticipantModal = $state(false)
   let showClaimModal = $state(false)
   let showShareModal = $state(false)
+  let payTarget = $state<Balance | null>(null)
   let claimDismissed = $state(false)
   // Reaktivitas klaim: localStorage tidak reaktif -> version counter.
   let identityRev = $state(0)
@@ -207,26 +209,33 @@
     }
   })
 
-  async function markPaid(id: number) {
+  function markPaid(id: number) {
     if (readOnly) {
       toastStore.show('Masa aktif bill sudah habis — upgrade ke Pro untuk lanjut')
       return
     }
     const bal = balances.find((b) => b.id === id)
-    if (!bal || !bill) return
+    if (!bal) return
+    payTarget = bal
+  }
+
+  async function submitSettlement(amount: number, note: string) {
+    if (!bill || !payTarget) return
     try {
       await addSettlementPaymentApi(
         publicId,
         {
-          fromParticipantId: bal.fromId,
-          toParticipantId: bal.toId,
-          amount: bal.amount,
-          currency: bill.currency
+          fromParticipantId: payTarget.fromId,
+          toParticipantId: payTarget.toId,
+          amount,
+          currency: bill.currency,
+          ...(note ? { note } : {})
         },
         claimedOrUndefined()
       )
+      payTarget = null
       await load(false)
-      toastStore.show('✓ Utang ditandai lunas')
+      toastStore.show('✓ Pembayaran dicatat')
     } catch (e) {
       toastStore.show(toUserMessage(e))
     }
@@ -285,34 +294,20 @@
   }
 
   /**
-   * Catat ulang pembayaran setelah simpan: payer jadi kreditur.
-   * Upsert per (expense, payer) jadi aman dipanggil ulang.
-   * oldPayerName diisi saat payer berganti (pindah baris payment, bukan nambah).
+   * Ganti seluruh pembayar expense (multi-payer).
    */
-  async function recordPayerPayment(
-    expenseId: number,
-    payerName: string,
-    fallbackAmount: number,
-    oldPayerName?: string
-  ) {
-    const payerId = participantIdByName(payerName)
-    if (payerId == null) {
-      toastStore.show('✓ Tersimpan, tapi pembayar tak dikenal — pembayaran tak tercatat')
-      return
-    }
+  async function syncExpensePayments(expenseId: number, payers: ExpenseDraft['payers']) {
     try {
-      const serverExp = (bill?.expenses ?? []).find((e) => e.id === expenseId)
-      const total = serverExp ? serverExp.amount : fallbackAmount
-      const oldId = oldPayerName ? participantIdByName(oldPayerName) : undefined
-      await recordPaymentApi(
+      await replaceExpensePaymentsApi(
         publicId,
         {
-          expense_id: expenseId,
-          participant_id: payerId,
-          ...(oldId != null && oldId !== payerId ? { old_participant_id: oldId } : {}),
-          amount: total
+          expenseId,
+          payments: payers
+            .filter((p) => p.participantId > 0 && p.amount > 0)
+            .map((p) => ({ participantId: p.participantId, amount: p.amount }))
         },
-        bill?.currency ?? 'IDR'
+        bill?.currency ?? 'IDR',
+        claimedOrUndefined()
       )
       await load(false)
     } catch {
@@ -395,7 +390,7 @@
       // Auto-catat pembayaran: payer expense jadi kreditur -> settlements muncul.
       // Upsert per (expense, payer) jadi aman dipanggil ulang.
       if (Number.isFinite(expenseIdForPayment)) {
-        await recordPayerPayment(expenseIdForPayment, draft.payer, draft.amount)
+        await syncExpensePayments(expenseIdForPayment, draft.payers)
       }
 
       showExpenseModal = false
@@ -420,7 +415,6 @@
 
     try {
       const category = findCategoryId(categoryList, draft.category)
-      const payerId = participantIdByName(draft.payer)
       await updateExpenseApi(
         publicId,
         target.id,
@@ -429,7 +423,6 @@
           // DETAIL: amount diabaikan BE (resync dari items).
           ...(draft.isDetail ? {} : { amount: draft.amount }),
           ...(category != null ? { category } : {}),
-          ...(payerId != null ? { created_by: payerId } : {}),
           participants: ids
         },
         bill?.currency ?? 'IDR',
@@ -479,7 +472,7 @@
       }
 
       await load(false)
-      await recordPayerPayment(target.id, draft.payer, draft.amount, target.payer)
+      await syncExpensePayments(target.id, draft.payers)
 
       editingExpense = null
       showExpenseModal = false
@@ -881,6 +874,17 @@
       claimDismissed = true
       showClaimModal = false
     }}
+  />
+{/if}
+
+{#if payTarget && bill}
+  <SettlementPayModal
+    from={payTarget.from}
+    to={payTarget.to}
+    maxAmount={payTarget.amount}
+    currency={bill.currency}
+    onClose={() => (payTarget = null)}
+    onSubmit={submitSettlement}
   />
 {/if}
 

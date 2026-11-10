@@ -35,7 +35,14 @@
           {/if}
         </div>
         <div class="text-xs text-sk-text2">
-          dibayar oleh <strong class="text-[#7c6aff]">{expense.payer}</strong>
+          {#if expense.payments.length > 0}
+            dibayar oleh
+            <strong class="text-[#7c6aff]">
+              {expense.payments.map((p) => p.name).join(', ')}
+            </strong>
+          {:else}
+            dibayar oleh <strong class="text-[#7c6aff]">{expense.payer}</strong>
+          {/if}
         </div>
       </div>
     </div>
@@ -82,7 +89,7 @@
   <!-- Expandable detail items -->
   {#if expense.isDetail && expense.expanded}
     <div class="mt-3 pt-3 border-t border-sk" in:fly={{ y: -6, duration: 220, easing: cubicOut }}>
-      {#each expense.items as item, i}
+      {#each expense.items as item, i (item.id ?? i)}
         <div
           class="flex justify-between items-center py-1.5"
           class:border-b={i < expense.items.length - 1}

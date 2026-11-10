@@ -9,11 +9,19 @@
   import { categoryMeta, DEFAULT_CATEGORY_NAMES } from '$lib/types'
   import type { Expense, ExpenseItem, Participant } from '$lib/types'
 
+  export interface ExpensePayerDraft {
+    participantId: number
+    name: string
+    /** Minor-int. */
+    amount: number
+  }
+
   export interface ExpenseDraft {
     /** Semua amount dalam minor-int (rupiah / sen). */
     name: string
     amount: number
-    payer: string
+    /** Satu atau lebih pembayar (multi-payer). */
+    payers: ExpensePayerDraft[]
     /** Nama kategori apa adanya (bisa dari server, bisa custom nanti). */
     category: string
     date: string // yyyy-mm-dd
@@ -62,12 +70,21 @@
     const e = editing
     const splitIds = e?.splitIds ?? []
     const narrowed = !!e && splitIds.length > 0 && splitIds.length < participants.length
+    const defaultPayerId =
+      participants.find((p) => p.name === defaultPayer)?.id ??
+      participants.find((p) => p.name === e?.payer)?.id ??
+      participants[0]?.id ??
+      0
+    const payers =
+      e?.payments && e.payments.length > 0
+        ? e.payments.map((p) => ({ participantId: p.participantId, amount: p.amount }))
+        : [{ participantId: defaultPayerId, amount: null as number | null }]
     return {
       mode: (e?.isDetail ? 'detail' : 'simple') as 'simple' | 'detail',
       name: e?.name ?? '',
       amount: e && !e.isDetail ? e.amount : null,
       category: e?.category ?? '',
-      payer: e?.payer ?? '',
+      payers,
       splitAll: !narrowed,
       assigned: Object.fromEntries(
         participants.map((p) => [p.name, !narrowed || splitIds.includes(p.id)])
@@ -93,7 +110,7 @@
   let expAmount = $state<number | null>(snap.amount)
   // Jangan init dari props langsung (cuma baca nilai awal) — sinkronkan via $effect di bawah.
   let expCategory = $state(snap.category)
-  let expPayer = $state(snap.payer)
+  let expPayers = $state(snap.payers)
   let expDate = $state(new Date().toISOString().split('T')[0])
   let expSplitAll = $state(snap.splitAll)
   let expAssigned = $state<Record<string, boolean>>(snap.assigned)
@@ -113,13 +130,16 @@
   let detailItems = $state<DetailRow[]>(snap.rows)
 
   // Kalau daftar participant berubah (tambah/hapus), sinkronkan payer & assigned.
-  // Ini ganti pola lama `useState(participants[0]?.name)` yang cuma baca nilai awal.
-  // Prioritas payer: pilihan user (masih valid) > si pengklik > peserta pertama.
   $effect(() => {
-    const hasParticipant = (n: string) => participants.some((p) => p.name === n)
-    if (!expPayer || !hasParticipant(expPayer)) {
-      if (defaultPayer && hasParticipant(defaultPayer)) expPayer = defaultPayer
-      else if (participants.length > 0) expPayer = participants[0].name
+    const valid = new Set(participants.map((p) => p.id))
+    if (participants.length > 0) {
+      let changed = false
+      const next = expPayers.map((row) => {
+        if (valid.has(row.participantId)) return row
+        changed = true
+        return { ...row, participantId: participants[0].id }
+      })
+      if (changed) expPayers = next
     }
     for (const p of participants) {
       if (!(p.name in expAssigned)) expAssigned[p.name] = true
@@ -130,7 +150,6 @@
     // Baris item: prune id yang sudah tidak ada. Kosong = belum pilih
     // (sengaja TIDAK diisi otomatis — user assign sadar per item).
     // Tulis hanya kalau berubah agar $effect konvergen (tidak loop).
-    const valid = new Set(participants.map((p) => p.id))
     for (const row of detailItems) {
       const kept = row.assignees.filter((id) => valid.has(id))
       if (kept.length !== row.assignees.length) row.assignees = kept
@@ -138,6 +157,34 @@
   })
 
   const detailTotal = $derived(detailItems.reduce((s, i) => s + (i.price ?? 0) * Math.max(1, i.qty || 1), 0))
+  const expenseTotal = $derived(expMode === 'detail' ? detailTotal : (expAmount ?? 0))
+  const payersTotal = $derived(expPayers.reduce((s, p) => s + (p.amount ?? 0), 0))
+
+  function addPayerRow() {
+    const used = new Set(expPayers.map((p) => p.participantId))
+    const next = participants.find((p) => !used.has(p.id))
+    if (!next) {
+      toastStore.show('Semua peserta sudah jadi pembayar')
+      return
+    }
+    expPayers = [...expPayers, { participantId: next.id, amount: null }]
+  }
+
+  function removePayerRow(index: number) {
+    if (expPayers.length <= 1) return
+    expPayers = expPayers.filter((_, i) => i !== index)
+  }
+
+  function splitEvenly() {
+    if (expPayers.length === 0) return
+    const total = expenseTotal
+    const base = Math.floor(total / expPayers.length)
+    const remainder = total - base * expPayers.length
+    expPayers = expPayers.map((row, i) => ({
+      ...row,
+      amount: base + (i < remainder ? 1 : 0)
+    }))
+  }
 
   function addDetailItem() {
     detailItems = [...detailItems, { name: '', price: null, qty: 1, assignees: [] }]
@@ -165,11 +212,27 @@
 
   function handleSubmit() {
     if (!expName.trim()) return
-    const amount = expMode === 'detail' ? detailTotal : (expAmount ?? 0)
+    const amount = expenseTotal
+
+    // Baris nominal kosong (null) = otomatis dapat sisa total.
+    const rows = expPayers.filter((r) => r.participantId > 0)
+    let firstEmpty = rows.findIndex((r) => r.amount == null)
+    const filled = rows.reduce((s, r) => s + (r.amount ?? 0), 0)
+    const remaining = Math.max(amount - filled, 0)
+
+    const payers = rows
+      .map((row, i) => {
+        const value =
+          row.amount == null ? (i === firstEmpty ? remaining : 0) : row.amount
+        const name = participants.find((p) => p.id === row.participantId)?.name ?? ''
+        return { participantId: row.participantId, name, amount: value }
+      })
+      .filter((p) => p.amount > 0 && p.name)
+
     onSubmit({
       name: expName.trim(),
       amount,
-      payer: expPayer,
+      payers,
       category: expCategory,
       date: expDate,
       isDetail: expMode === 'detail',
@@ -315,21 +378,69 @@
         </div>
       </div>
 
-      <!-- Payer + Date -->
-      <div class="flex gap-2">
-        <div class="flex-1">
-          <label class="sk-label" for="expPayer">Dibayar oleh</label>
-          <select id="expPayer" bind:value={expPayer} class="sk-input text-sm appearance-none">
-            {#each participants as p}
-              <option value={p.name}>{p.name}</option>
-            {/each}
-          </select>
-          <p class="text-[11px] text-sk-text3 mt-1">Akan tercatat sebagai pembayar.</p>
+      <!-- Date -->
+      <div>
+        <label class="sk-label" for="expDate">Tanggal</label>
+        <input id="expDate" type="date" bind:value={expDate} class="sk-input text-sm" />
+      </div>
+
+      <!-- Multi-payer -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="sk-label">Dibayar oleh <span class="text-sk-text3 font-normal">(bisa lebih dari satu)</span></span>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              onclick={splitEvenly}
+              class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
+            >
+              Bagi rata
+            </button>
+            <button
+              type="button"
+              onclick={addPayerRow}
+              class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
+            >
+              + Pembayar
+            </button>
+          </div>
         </div>
-        <div class="flex-1">
-          <label class="sk-label" for="expDate">Tanggal</label>
-          <input id="expDate" type="date" bind:value={expDate} class="sk-input text-sm" />
-        </div>
+
+        {#each expPayers as row, i (row.participantId)}
+          <div class="flex gap-2 items-center mb-2">
+            <select bind:value={row.participantId} class="sk-input text-sm flex-1 appearance-none">
+              {#each participants as p (p.id)}
+                <option
+                  value={p.id}
+                  disabled={expPayers.some((r, j) => j !== i && r.participantId === p.id)}
+                >
+                  {p.name}
+                </option>
+              {/each}
+            </select>
+            <MoneyInput
+              bind:value={row.amount}
+              {currency}
+              placeholder="sisa"
+              label="Nominal pembayar"
+              class="w-24 text-sm"
+            />
+            <button
+              type="button"
+              onclick={() => removePayerRow(i)}
+              disabled={expPayers.length <= 1}
+              class="w-8 h-8 rounded-lg border border-sk flex items-center justify-center text-sk-text3 hover:text-red-400 hover:border-red-400 transition-all flex-shrink-0 disabled:opacity-30 disabled:hover:text-sk-text3 disabled:hover:border-sk"
+              aria-label="Hapus pembayar"
+            >
+              <Icon icon={X} size={13} />
+            </button>
+          </div>
+        {/each}
+
+        <p class="text-[11px] text-sk-text3 mt-1">
+          Terbayar {formatMoney(payersTotal, currency)} / {formatMoney(expenseTotal, currency)}.
+          Nominal kosong = otomatis sisa.
+        </p>
       </div>
 
       <!-- Detail items -->

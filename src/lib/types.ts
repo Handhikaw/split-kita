@@ -58,11 +58,20 @@ export interface Expense {
   date: string
   isDetail: boolean
   items: ExpenseItem[]
+  /** Pembayar expense (multi-payer). */
+  payments: ExpensePayment[]
   expanded: boolean
   /** Jumlah peserta expense ini (dari backend). Undefined = semua anggota. */
   splitCount?: number
   /** Id peserta expense ini (dari backend). Kosong = semua anggota. */
   splitIds?: number[]
+}
+
+export interface ExpensePayment {
+  participantId: number
+  name: string
+  /** Minor-int. */
+  amount: number
 }
 
 export type BalanceStatus = 'free' | 'active' | 'settled'

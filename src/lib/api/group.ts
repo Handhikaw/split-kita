@@ -31,6 +31,7 @@ interface GroupExpenseDto {
   created_by: string | null
   created_at: string
   participants: ExpenseParticipantDto[] | null
+  payments: { participant_id: number; name: string; amount: string }[] | null
   items: ExpenseItemDto[] | null
 }
 
@@ -147,6 +148,32 @@ export function recordPaymentApi(publicId: string, input: RecordPaymentInput, cu
     method: 'PUT',
     body: { ...rest, amount: toBackendMajor(amount, currency) },
     auth: true
+  })
+}
+
+export interface ReplaceExpensePaymentsInput {
+  expenseId: number
+  payments: { participantId: number; amount: number }[]
+}
+
+/** Ganti seluruh pembayar satu expense (multi-payer). */
+export function replaceExpensePaymentsApi(
+  publicId: string,
+  input: ReplaceExpensePaymentsInput,
+  currency: string,
+  claimedId?: number
+) {
+  return apiFetch<unknown>(`/api/payments/${encodeURIComponent(publicId)}`, {
+    method: 'PUT',
+    body: {
+      expense_id: input.expenseId,
+      payments: input.payments.map((p) => ({
+        participant_id: p.participantId,
+        amount: toBackendMajor(p.amount, currency)
+      }))
+    },
+    auth: true,
+    participantId: claimedId
   })
 }
 
@@ -463,6 +490,11 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
         date: formatDate(e.created_at),
         isDetail: items.length > 0,
         items,
+        payments: (e.payments ?? []).map((p) => ({
+          participantId: p.participant_id,
+          name: p.name,
+          amount: parseBackendAmount(p.amount, dto.currency)
+        })),
         expanded: false,
         splitCount: splitIds.length > 0 ? splitIds.length : participants.length,
         splitIds: splitIds.map((p) => p.participant_id)
