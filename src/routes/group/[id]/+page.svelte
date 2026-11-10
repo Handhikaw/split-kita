@@ -7,6 +7,7 @@
   import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
   import SettlementPayModal from '$lib/components/group/SettlementPayModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
+  import BillAnalytics from '$lib/components/analytics/BillAnalytics.svelte'
   import ExpenseModal, { type ExpenseDraft } from '$lib/components/group/ExpenseModal.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
@@ -805,6 +806,14 @@
         />
       </div>
     {/if}
+
+    <BillAnalytics
+      kind="group"
+      currency={bill.currency}
+      canView={canMarkPaid}
+      {participants}
+      {expenses}
+    />
 
     {#if activities.length > 0}
       <ActivityList {activities} />

@@ -22,6 +22,12 @@ export interface Participant {
   name: string
   grad: string   // CSS gradient string
   isOwner?: boolean
+  /** Minor-int, dari backend (group/split). */
+  totalPaid?: number
+  totalOwed?: number
+  netBalance?: number
+  /** Khusus patungan. */
+  totalContributed?: number
 }
 
 /** Nama kategori yang dikenal frontend (punya icon+warna di CATEGORY_META).
@@ -58,6 +64,8 @@ export interface Expense {
   date: string
   isDetail: boolean
   items: ExpenseItem[]
+  /** ISO timestamp (untuk analitik harian). */
+  createdAt?: string
   /** Pembayar expense (multi-payer). */
   payments: ExpensePayment[]
   expanded: boolean

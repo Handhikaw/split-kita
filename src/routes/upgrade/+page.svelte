@@ -57,6 +57,7 @@
         <li class="flex items-center gap-2"><Icon icon={Check} size={13} class="text-[#6affd4]" /> Tanpa batas waktu & peserta</li>
         <li class="flex items-center gap-2"><Icon icon={Check} size={13} class="text-[#6affd4]" /> Transaksi tak terbatas</li>
         <li class="flex items-center gap-2"><Icon icon={Check} size={13} class="text-[#6affd4]" /> Data tersimpan selamanya</li>
+        <li class="flex items-center gap-2"><Icon icon={Check} size={13} class="text-[#6affd4]" /> Export PDF/CSV & grafik analitik</li>
         <li class="flex items-center gap-2"><Icon icon={Check} size={13} class="text-[#6affd4]" /> Tanpa iklan</li>
       </ul>
     </div>

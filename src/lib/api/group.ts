@@ -464,7 +464,10 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
     id: p.participant_id,
     name: p.name,
     grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id),
-    isOwner: p.is_owner
+    isOwner: p.is_owner,
+    totalPaid: parseBackendAmount(p.total_paid, dto.currency),
+    totalOwed: parseBackendAmount(p.total_owed, dto.currency),
+    netBalance: parseBackendAmount(p.net_balance, dto.currency)
   }))
 
   // Urutan stabil (DB tanpa ORDER BY): expenses + items by id.
@@ -490,6 +493,7 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
         date: formatDate(e.created_at),
         isDetail: items.length > 0,
         items,
+        createdAt: e.created_at,
         payments: (e.payments ?? []).map((p) => ({
           participantId: p.participant_id,
           name: p.name,

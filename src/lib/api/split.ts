@@ -146,7 +146,10 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
     id: p.participant_id,
     name: p.name,
     grad: gradById.get(p.participant_id) ?? gradFor(p.participant_id),
-    isOwner: p.is_owner
+    isOwner: p.is_owner,
+    totalPaid: parseBackendAmount(p.total_paid, cur),
+    totalOwed: parseBackendAmount(p.total_owed, cur),
+    netBalance: parseBackendAmount(p.net_balance, cur)
   }))
 
   const items: SplitItem[] = [...(dto.items ?? [])]

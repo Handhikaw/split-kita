@@ -9,6 +9,7 @@
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
   import SplitShareModal from '$lib/components/split/SplitShareModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
+  import BillAnalytics from '$lib/components/analytics/BillAnalytics.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
   import { Plus, TriangleAlert, RotateCw, UserRoundPlus, Target, Share2, Pencil } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
@@ -433,6 +434,14 @@
         />
       {/if}
     </div>
+
+    <BillAnalytics
+      kind="goal"
+      currency={bill.currency}
+      canView={canExport}
+      {participants}
+      {contributions}
+    />
 
     {#if activities.length > 0}
       <ActivityList {activities} />

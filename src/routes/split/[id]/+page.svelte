@@ -5,6 +5,7 @@
   import SettlementHistory from '$lib/components/group/SettlementHistory.svelte'
   import SettlementPayModal from '$lib/components/group/SettlementPayModal.svelte'
   import ActivityList from '$lib/components/group/ActivityList.svelte'
+  import BillAnalytics from '$lib/components/analytics/BillAnalytics.svelte'
   import ParticipantModal from '$lib/components/group/ParticipantModal.svelte'
   import ClaimModal from '$lib/components/group/ClaimModal.svelte'
   import SplitItemCard, { type ItemRow } from '$lib/components/split/SplitItemCard.svelte'
@@ -679,6 +680,15 @@
         />
       </div>
     {/if}
+
+    <BillAnalytics
+      kind="split"
+      {currency}
+      canView={canMarkPaid}
+      {participants}
+      splitItems={items.map((i) => ({ name: i.name, subtotal: i.subtotal }))}
+      {owedById}
+    />
 
     {#if activities.length > 0}
       <ActivityList {activities} />
