@@ -242,6 +242,23 @@
     }
   }
 
+  function remindBill(id: number) {
+    const bal = balances.find((b) => b.id === id)
+    if (!bal || !bill) return
+    const text = `Hai ${bal.from}, kamu punya utang ${formatMoney(bal.amount, bill.currency)} untuk ${bal.to} di "${bill.name}". Buka: ${shareUrl}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  }
+
+  function remindAll() {
+    if (!bill || balances.length === 0) return
+    const cur = bill.currency
+    const lines = balances.map(
+      (b) => `- ${b.from} → ${b.to}: ${formatMoney(b.amount, cur)}`
+    )
+    const text = `Tagihan "${bill.name}":\n${lines.join('\n')}\n\nBuka: ${shareUrl}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  }
+
   async function handleDeleteSettlement(id: number) {
     if (readOnly) {
       toastStore.show('Masa aktif bill sudah habis — upgrade ke Pro untuk lanjut')
@@ -755,7 +772,18 @@
     <div class="px-5 mb-7 animate-fade-up animate-fade-up-3">
       <div class="flex items-center justify-between mb-3.5">
         <span class="sk-section-title">Saldo & Utang</span>
-        <span class="text-[11px] text-sk-text2">disederhanakan</span>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-sk-text2">disederhanakan</span>
+          {#if balances.length > 0}
+            <button
+              type="button"
+              onclick={remindAll}
+              class="text-[11px] font-bold text-[#6affd4] hover:underline"
+            >
+              Tagih semua
+            </button>
+          {/if}
+        </div>
       </div>
 
       {#if balances.length === 0}
@@ -766,6 +794,7 @@
             balance={b}
             currency={bill.currency}
             onMarkPaid={markPaid}
+            onRemind={remindBill}
             locked={!canMarkPaid || readOnly}
             onLockedClick={() => (window.location.href = '/upgrade')}
           />

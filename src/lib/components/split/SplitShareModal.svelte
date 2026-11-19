@@ -1,6 +1,8 @@
 <script lang="ts">
   import { fade, fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
+  import { onMount } from 'svelte'
+  import QRCode from 'qrcode'
   import Icon from '$lib/components/ui/Icon.svelte'
   import { Share2, Plus, Link2, Copy, MessageCircle, Send, CheckCircle2, Download, FileSpreadsheet, FileText, Lock, LoaderCircle } from 'lucide-svelte'
   import { formatMoney } from '$lib/money'
@@ -42,6 +44,19 @@
 
   let exporting = $state<ExportFormat | null>(null)
   let exportError = $state('')
+  let qrDataUrl = $state('')
+
+  onMount(() => {
+    void QRCode.toDataURL(shareUrl, {
+      width: 240,
+      margin: 1,
+      color: { dark: '#0f0f13', light: '#ffffff' }
+    })
+      .then((url) => (qrDataUrl = url))
+      .catch(() => {
+        // QR gagal dibuat; link tetap bisa disalin.
+      })
+  })
 
   async function handleExport(format: ExportFormat) {
     if (!canExport) {
@@ -157,6 +172,19 @@
           Salin
         </button>
       </div>
+
+      {#if qrDataUrl}
+        <div class="flex items-center gap-3 p-3 rounded-sk-sm border border-sk bg-sk-surface2 mb-3">
+          <img
+            src={qrDataUrl}
+            alt="QR code link tagihan"
+            class="w-20 h-20 rounded-lg bg-white p-1 flex-shrink-0"
+          />
+          <div class="text-[11px] text-sk-text2 leading-relaxed">
+            Scan QR untuk membuka tagihan di HP lain. Cocok saat ketemuan.
+          </div>
+        </div>
+      {/if}
 
       <div class="grid grid-cols-3 gap-2">
         <button
