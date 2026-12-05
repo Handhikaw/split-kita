@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { goto } from '$app/navigation'
   import { env } from '$env/dynamic/public'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
@@ -66,8 +66,15 @@
     void (async () => {
       try {
         await loadScript()
-        if (!window.google || !buttonEl) {
+        // The button container only renders once loading is false, so wait
+        // for the DOM flush before reading the bound element.
+        loading = false
+        await tick()
+        if (!window.google) {
           throw new Error('Google Identity Services tidak tersedia')
+        }
+        if (!buttonEl) {
+          throw new Error('Tombol Google gagal disiapkan')
         }
         window.google.accounts.id.initialize({
           client_id: clientId,
