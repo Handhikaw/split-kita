@@ -221,7 +221,7 @@
   <title>SplitKita — Buat Baru</title>
 </svelte:head>
 
-<div class="min-h-dvh pb-28">
+<div class="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))]">
 
   <!-- Header -->
   <header class="px-5 pt-12 pb-0 flex items-center justify-between">
@@ -519,8 +519,8 @@
 </div>
 
 <!-- ── FIXED SUBMIT BAR ── -->
-<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] z-50
-            border-t border-sk backdrop-blur-xl px-5 pt-3.5 pb-7
+<div class="fixed inset-x-0 bottom-0 mx-auto w-full max-w-[420px] md:max-w-[560px] lg:max-w-[680px] z-50
+            border-t border-sk backdrop-blur-xl px-5 pt-3.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]
             bg-sk-bg/93">
   <div class="flex gap-2.5">
     <a href="/"

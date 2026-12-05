@@ -113,7 +113,7 @@
 </script>
 
 <div
-  class="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 backdrop-blur-md"
+  class="sk-sheet-overlay"
   onclick={(e) => {
     if (e.target === e.currentTarget) onClose()
   }}
@@ -121,7 +121,7 @@
   role="presentation"
 >
   <div
-    class="w-full max-w-[420px] rounded-t-3xl sk-card"
+    class="sk-sheet sk-card"
     in:fly={{ y: 100, duration: 310, easing: cubicOut }}
     out:fly={{ y: 100, duration: 220 }}
   >

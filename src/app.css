@@ -146,7 +146,8 @@
 
   /* ── Inputs ── */
   .sk-input {
-    @apply w-full rounded-sk-sm px-4 py-3 text-sm font-semibold font-sora outline-none transition-all duration-200;
+    /* 16px di mobile: cegah Safari iOS auto-zoom saat input difokuskan. */
+    @apply w-full rounded-sk-sm px-4 py-3 text-base md:text-sm font-semibold font-sora outline-none transition-all duration-200;
     background: var(--sk-surface2);
     border: 1.5px solid var(--sk-border);
     color: var(--sk-text);
@@ -330,6 +331,29 @@
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
     background-size: 200% 100%;
     animation: shimmer 2.5s ease infinite;
+  }
+
+  /* ── Responsive shell ──
+     Mobile first: 420px (nyaman di HP 360-430px). Di tablet/desktop
+     kolom melebar bertahap, bukan tetap selebar HP. */
+  .sk-shell {
+    @apply w-full max-w-[420px] mx-auto md:max-w-[560px] lg:max-w-[680px];
+  }
+
+  /* ── Bottom sheet → dialog tengah di desktop ── */
+  .sk-sheet-overlay {
+    @apply fixed inset-0 z-[200] flex items-end justify-center bg-black/60 backdrop-blur-md md:items-center md:p-6;
+  }
+
+  .sk-sheet {
+    @apply w-full max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl md:max-h-[85dvh] md:max-w-md md:rounded-3xl;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  @media (min-width: 768px) {
+    .sk-sheet {
+      padding-bottom: 0;
+    }
   }
 }
 

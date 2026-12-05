@@ -192,7 +192,7 @@
   {:else}
     <!-- ── SUMMARY ── -->
     <div class="px-5 pt-6 pb-2 animate-fade-up animate-fade-up-1">
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
         <div class="sk-card p-4">
           <div class="flex items-center gap-1.5 text-[11px] font-mono text-sk-text2 mb-1.5">
             <Icon icon={Wallet} size={13} /> BILL AKTIF
@@ -211,7 +211,7 @@
             <div class="text-[11px] text-sk-text3">yang harus dibayar</div>
           {/if}
         </div>
-        <div class="sk-card p-4 col-span-2 flex items-center justify-between">
+        <div class="sk-card p-4 col-span-2 md:col-span-1 flex items-center justify-between md:flex-col md:items-start md:gap-3">
           <div>
             <div class="text-[11px] font-mono text-sk-text2 mb-1.5">PIUTANG SAYA</div>
             <div class="text-2xl font-extrabold font-mono text-[#4ade80]">

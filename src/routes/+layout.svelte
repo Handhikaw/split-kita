@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex justify-center min-h-dvh" class:dark={theme.isDark} class:light={!theme.isDark}>
-  <div class="w-full max-w-[420px] relative">
+  <div class="sk-shell relative">
     {@render children()}
   </div>
 </div>

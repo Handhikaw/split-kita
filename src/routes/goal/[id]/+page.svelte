@@ -310,7 +310,7 @@
   <title>SplitKita — {bill?.name ?? 'Patungan'}</title>
 </svelte:head>
 
-<div class="min-h-dvh pb-28">
+<div class="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))]">
   {#if loading}
     <div class="px-5 pt-24 flex flex-col items-center gap-3 text-sk-text2">
       <Icon icon={RotateCw} size={22} class="animate-spin" />
@@ -457,7 +457,7 @@
 <!-- ── FIXED BOTTOM BAR ── -->
 {#if !loading && bill}
   <div
-    class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] z-40 border-t border-sk backdrop-blur-xl px-5 pt-3.5 pb-7 bg-sk-bg/93 no-print"
+    class="fixed inset-x-0 bottom-0 mx-auto w-full max-w-[420px] md:max-w-[560px] lg:max-w-[680px] z-40 border-t border-sk backdrop-blur-xl px-5 pt-3.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))] bg-sk-bg/93 no-print"
   >
     <div class="flex items-center gap-3">
       <div class="flex-1">
