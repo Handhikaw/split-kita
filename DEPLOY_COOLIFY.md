@@ -60,6 +60,26 @@ build. Jadi mengubah env cukup restart/redeploy container, tidak perlu rebuild.
   same-origin. Itu hanya benar kalau ada reverse proxy yang meneruskan `/api`
   ke backend. Untuk deploy terpisah seperti di atas, isi URL absolut.
 
+## 3b. Cache rules Cloudflare (PWA)
+
+Service worker, manifest, dan `_app/env.js` **tidak boleh** di-cache lama oleh
+Cloudflare. Kalau kena cache, update app bisa tertunda sampai 4 jam (Browser
+Cache TTL default).
+
+Bikin **Cache Rule** (Caching → Cache Rules) dengan kondisi:
+
+```
+http.request.uri.path in {"/service-worker.js" "/manifest.webmanifest" "/offline.html" "/_app/env.js"}
+```
+
+Aksi: **Bypass cache**. Verifikasi:
+
+```bash
+curl -s -I https://splitkita.domain/service-worker.js | grep -i "cf-cache-status\|cache-control"
+```
+
+Harus `cf-cache-status: BYPASS` (atau `DYNAMIC`) dan bukan `HIT`.
+
 ## 4. Test lokal
 
 Tanpa Docker:

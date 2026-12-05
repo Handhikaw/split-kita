@@ -1,0 +1,50 @@
+{
+	"id": "/",
+	"name": "SplitKita — Split Bill & Patungan",
+	"short_name": "SplitKita",
+	"description": "Bagi tagihan, kelola pengeluaran grup, dan patungan tanpa ribet.",
+	"lang": "id",
+	"dir": "ltr",
+	"start_url": "/dashboard",
+	"scope": "/",
+	"display": "standalone",
+	"display_override": ["standalone", "minimal-ui"],
+	"orientation": "any",
+	"background_color": "#0f0f13",
+	"theme_color": "#0f0f13",
+	"categories": ["finance", "productivity", "utilities"],
+	"icons": [
+		{
+			"src": "/icons/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "Buat tagihan",
+			"short_name": "Buat",
+			"url": "/create",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		},
+		{
+			"name": "Dashboard",
+			"short_name": "Dashboard",
+			"url": "/dashboard",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		}
+	]
+}

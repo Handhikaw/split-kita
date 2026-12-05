@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>SplitKita — Offline</title>
+		<style>
+			:root {
+				color-scheme: dark;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				min-height: 100dvh;
+				display: grid;
+				place-items: center;
+				padding: 24px;
+				background: #0f0f13;
+				color: #f0f0f8;
+				font-family:
+					'Sora',
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					sans-serif;
+			}
+			.card {
+				width: 100%;
+				max-width: 360px;
+				text-align: center;
+				padding: 36px 24px;
+				border-radius: 20px;
+				background: #17171e;
+				border: 1px solid #2a2a38;
+			}
+			.badge {
+				width: 56px;
+				height: 56px;
+				margin: 0 auto 18px;
+				border-radius: 16px;
+				display: grid;
+				place-items: center;
+				background: linear-gradient(135deg, #7c6aff, #ff6a8e);
+				font-size: 26px;
+				font-weight: 800;
+			}
+			h1 {
+				margin: 0 0 8px;
+				font-size: 22px;
+				letter-spacing: -0.02em;
+			}
+			p {
+				margin: 0 0 22px;
+				font-size: 14px;
+				line-height: 1.6;
+				color: #8888a8;
+			}
+			button {
+				border: 0;
+				cursor: pointer;
+				padding: 12px 22px;
+				border-radius: 10px;
+				font: inherit;
+				font-weight: 700;
+				color: #fff;
+				background: #7c6aff;
+				box-shadow: 0 4px 16px rgba(124, 106, 255, 0.35);
+			}
+			button:active {
+				transform: translateY(1px);
+			}
+			small {
+				display: block;
+				margin-top: 18px;
+				font-size: 11px;
+				color: #555578;
+			}
+		</style>
+	</head>
+	<body>
+		<main class="card">
+			<div class="badge">S</div>
+			<h1>Kamu sedang offline</h1>
+			<p>
+				Koneksi internet lagi putus. Data yang sudah pernah dibuka tetap bisa dilihat, tapi
+				perubahan baru belum tersimpan.
+			</p>
+			<button onclick="location.reload()">Coba lagi</button>
+			<small>SplitKita</small>
+		</main>
+	</body>
+</html>

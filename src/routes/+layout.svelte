@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../app.css'
   import { onMount } from 'svelte'
+  import { dev } from '$app/environment'
   import { theme } from '$lib/stores.svelte'
   import Toast from '$lib/components/ui/Toast.svelte'
 
@@ -8,6 +9,13 @@
 
   onMount(() => {
     theme.init()
+
+    // PWA: register the service worker in production builds only.
+    if (!dev && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {
+        // Offline support is a progressive enhancement; ignore failures.
+      })
+    }
   })
 </script>
 
