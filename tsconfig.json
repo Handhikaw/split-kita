@@ -1,5 +1,11 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	// Flat config (no "extends", no "include") on purpose. On Windows,
+	// rolldown (Vite 8) mishandles tsconfigs with extends/include during dev
+	// dependency optimization and aborts with:
+	//   Tsconfig not found D:/.svelte-kit\tsconfig.json
+	// A flat config is enough for Vite to transform TS. Editor/type-checking
+	// uses tsconfig.check.json (see package.json "check").
+	// Keep these options in sync with .svelte-kit/tsconfig.json on upgrades.
 	"compilerOptions": {
 		"rewriteRelativeImportExtensions": true,
 		"allowJs": true,
@@ -10,11 +16,19 @@
 		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
-		"moduleResolution": "bundler"
-	}
-	// Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
-	// except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
-	//
-	// To make changes to top-level options such as include and exclude, we recommend extending
-	// the generated config; see https://svelte.dev/docs/kit/configuration#typescript
+		"moduleResolution": "bundler",
+		"paths": {
+			"$lib": ["./src/lib"],
+			"$lib/*": ["./src/lib/*"],
+			"$app/types": ["./.svelte-kit/types/index.d.ts"]
+		},
+		"rootDirs": [".", "./.svelte-kit/types"],
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"lib": ["esnext", "DOM", "DOM.Iterable"],
+		"module": "esnext",
+		"noEmit": true,
+		"target": "esnext"
+	},
+	"exclude": ["node_modules/**", ".svelte-kit/output/**", "build/**"]
 }
