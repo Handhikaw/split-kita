@@ -39,4 +39,10 @@ npm run build
 
 You can preview the production build with `npm run preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Deployment
+
+Project ini memakai `@sveltejs/adapter-node` dan menyertakan `Dockerfile` untuk
+deploy ke Coolify/Docker (Node server di port `3000`, healthcheck `/health`).
+
+Panduan lengkap, env yang dibutuhkan, dan checklist: lihat
+[`DEPLOY_COOLIFY.md`](./DEPLOY_COOLIFY.md).
