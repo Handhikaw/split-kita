@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { currencyMeta, parseUserInput } from '$lib/money'
+  import { tick } from 'svelte'
+  import { currencyMeta, formatInputLive, parseUserInput } from '$lib/money'
 
   interface Props {
     /** Nilai minor-int (null = belum diisi, beda dari 0). */
@@ -38,6 +39,21 @@
       text = value == null ? '' : toDisplay(value, currency)
     }
   })
+
+  /**
+   * Format live sambil mengetik (grouping ribuan) tanpa bikin caret lompat
+   * ke akhir. Lihat `formatInputLive` di $lib/money.
+   */
+  function handleInput(e: Event) {
+    const el = e.target as HTMLInputElement
+    const caret = el.selectionStart ?? el.value.length
+    const formatted = formatInputLive(el.value, currency, caret)
+    text = formatted.text
+    value = parseUserInput(formatted.text, currency)
+    void tick().then(() => {
+      if (document.activeElement === el) el.setSelectionRange(formatted.caret, formatted.caret)
+    })
+  }
 </script>
 
 <input
@@ -48,11 +64,7 @@
   {placeholder}
   aria-label={label}
   value={text}
-  oninput={(e) => {
-    const el = e.target as HTMLInputElement
-    text = el.value
-    value = parseUserInput(text, currency)
-  }}
+  oninput={handleInput}
   onfocus={(e) => {
     focused = true
     // Select-all: ketik langsung menimpa nilai lama. Tanpa ini, field

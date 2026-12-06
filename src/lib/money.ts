@@ -91,6 +91,79 @@ export function parseUserInput(raw: string, currency: string): number | null {
   return major * 10 ** decimals + frac
 }
 
+/**
+ * Pemisah grouping & desimal untuk locale tertentu.
+ * id-ID -> { group: ".", decimal: "," }; en-US -> { group: ",", decimal: "." }
+ */
+export function inputSeparators(locale: string): { group: string; decimal: string } {
+  const parts = new Intl.NumberFormat(locale).formatToParts(12345.6)
+  return {
+    group: parts.find((p) => p.type === 'group')?.value ?? ',',
+    decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.'
+  }
+}
+
+function groupDigits(digits: string, group: string): string {
+  if (!digits) return ''
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, group)
+}
+
+/**
+ * Format live saat user mengetik (bukan saat blur), sambil menjaga posisi caret.
+ *
+ * Aturan desimal sama dengan `parseUserInput`: pemisah terakhir (titik/koma)
+ * dianggap pemisah desimal, sisanya grouping. Caret ditempatkan kembali
+ * setelah jumlah digit yang sama seperti sebelum reformat.
+ */
+export function formatInputLive(
+  raw: string,
+  currency: string,
+  caret: number
+): { text: string; caret: number } {
+  const meta = currencyMeta(currency)
+  const { group, decimal } = inputSeparators(meta.locale)
+
+  const safeCaret = Math.max(0, Math.min(caret, raw.length))
+  const before = raw.slice(0, safeCaret)
+  const digitsBefore = before.replace(/\D/g, '').length
+  const caretAfterSeparator = meta.decimals > 0 && /[.,]$/.test(before)
+
+  const cleaned = raw.trim()
+  let intDigits = ''
+  let fracDigits = ''
+  let hasDecimal = false
+
+  if (meta.decimals > 0) {
+    const lastSep = Math.max(cleaned.lastIndexOf('.'), cleaned.lastIndexOf(','))
+    if (lastSep >= 0) {
+      hasDecimal = true
+      intDigits = cleaned.slice(0, lastSep).replace(/\D/g, '')
+      fracDigits = cleaned.slice(lastSep + 1).replace(/\D/g, '').slice(0, meta.decimals)
+    } else {
+      intDigits = cleaned.replace(/\D/g, '')
+    }
+  } else {
+    intDigits = cleaned.replace(/\D/g, '')
+  }
+
+  // "007" -> "7", tapi angka 0 tunggal tetap "0".
+  intDigits = intDigits.replace(/^0+(?=\d)/, '')
+
+  let text = groupDigits(intDigits, group)
+  if (hasDecimal) text += decimal + fracDigits
+
+  let pos = 0
+  let seen = 0
+  while (pos < text.length && seen < digitsBefore) {
+    const code = text.charCodeAt(pos)
+    if (code >= 48 && code <= 57) seen++
+    pos++
+  }
+  if (caretAfterSeparator && text[pos] === decimal) pos++
+
+  return { text, caret: pos }
+}
+
 /** Minor int -> teks tampil ("Rp1.500.000", "$1,500.00"). */
 export function formatMoney(minor: number | null | undefined, currency = 'IDR'): string {
   const { decimals, locale, symbol } = currencyMeta(currency)
