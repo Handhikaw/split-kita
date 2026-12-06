@@ -151,7 +151,7 @@
         {/if}
         <div class="flex-1 min-w-0">
           <div class="text-sm font-bold truncate">{profile.name || 'Pengguna'}</div>
-          <div class="text-[11px] text-sk-text2 truncate">{profile.email}</div>
+          <div class="text-xs text-sk-text2 truncate">{profile.email}</div>
         </div>
         <span class="sk-tag {profile.is_premium ? 'sk-tag-violet' : 'sk-tag-teal'}">
           {profile.is_premium ? 'PRO' : 'Free'}
@@ -172,7 +172,7 @@
         </div>
         <div class="flex-1 min-w-0">
           <div class="text-sm font-bold">Mode tamu</div>
-          <div class="text-[11px] text-sk-text2 truncate">Masuk dengan Google agar data lintas device</div>
+          <div class="text-xs text-sk-text2 truncate">Masuk dengan Google agar data lintas device</div>
         </div>
         <span class="text-xs font-bold text-[#7c6aff] flex-shrink-0">Masuk →</span>
       </a>
@@ -194,30 +194,30 @@
     <div class="px-5 pt-6 pb-2 animate-fade-up animate-fade-up-1">
       <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
         <div class="sk-card p-4">
-          <div class="flex items-center gap-1.5 text-[11px] font-mono text-sk-text2 mb-1.5">
+          <div class="flex items-center gap-1.5 text-xs font-mono text-sk-text2 mb-1.5">
             <Icon icon={Wallet} size={13} /> BILL AKTIF
           </div>
           <div class="text-2xl font-extrabold font-mono">{activeBills.length}</div>
-          <div class="text-[11px] text-sk-text3">dari {bills.length} total</div>
+          <div class="text-xs text-sk-text3">dari {bills.length} total</div>
         </div>
         <div class="sk-card p-4">
-          <div class="text-[11px] font-mono text-sk-text2 mb-1.5">UTANG SAYA</div>
+          <div class="text-xs font-mono text-sk-text2 mb-1.5">UTANG SAYA</div>
           <div class="text-2xl font-extrabold font-mono text-[#ff6a8e]">
             {owed.length > 0 ? owed[0] : formatMoney(0, 'IDR')}
           </div>
           {#if owed.length > 1}
-            <div class="text-[11px] text-sk-text3">+{owed.length - 1} currency lain</div>
+            <div class="text-xs text-sk-text3">+{owed.length - 1} currency lain</div>
           {:else}
-            <div class="text-[11px] text-sk-text3">yang harus dibayar</div>
+            <div class="text-xs text-sk-text3">yang harus dibayar</div>
           {/if}
         </div>
         <div class="sk-card p-4 col-span-2 md:col-span-1 flex items-center justify-between md:flex-col md:items-start md:gap-3">
           <div>
-            <div class="text-[11px] font-mono text-sk-text2 mb-1.5">PIUTANG SAYA</div>
+            <div class="text-xs font-mono text-sk-text2 mb-1.5">PIUTANG SAYA</div>
             <div class="text-2xl font-extrabold font-mono text-[#4ade80]">
               {receivable.length > 0 ? receivable[0] : formatMoney(0, 'IDR')}
             </div>
-            <div class="text-[11px] text-sk-text3">yang akan diterima</div>
+            <div class="text-xs text-sk-text3">yang akan diterima</div>
           </div>
           <a href="/create" class="sk-btn-gradient text-xs px-4 py-2.5 no-underline">
             <Icon icon={Plus} size={14} strokeWidth={2.5} /> Buat Baru
@@ -296,14 +296,14 @@
                 {#if b.plan === 'premium' || b.read_only}
                   <div class="flex items-center gap-1 mt-1 flex-wrap">
                     {#if b.plan === 'premium'}
-                      <span class="sk-tag sk-tag-violet text-[9px] px-1.5 py-0.5">PRO</span>
+                      <span class="sk-tag sk-tag-violet text-[10px] px-1.5 py-0.5">PRO</span>
                     {/if}
                     {#if b.read_only}
-                      <span class="sk-tag sk-tag-yellow text-[9px] px-1.5 py-0.5">Read-only</span>
+                      <span class="sk-tag sk-tag-yellow text-[10px] px-1.5 py-0.5">Read-only</span>
                     {/if}
                   </div>
                 {/if}
-                <div class="text-[11px] font-mono text-sk-text2 mt-0.5 truncate">
+                <div class="text-xs font-mono text-sk-text2 mt-0.5 truncate">
                   {#if b.kind !== 'goal'}
                     {formatMoney(parseBackendAmount(b.total_amount, b.currency), b.currency)} ·
                   {/if}
@@ -316,7 +316,7 @@
                       style="width:{goalPercent}%;background:linear-gradient(90deg,#ff6a8e,#7c6aff)"
                     ></div>
                   </div>
-                  <div class="text-[10px] font-mono text-sk-text2 mt-1 truncate">
+                  <div class="text-[11px] font-mono text-sk-text2 mt-1 truncate">
                     {formatMoney(goalCollected, b.currency)} / {formatMoney(goalTarget, b.currency)}
                     ({goalPercent}%)
                   </div>

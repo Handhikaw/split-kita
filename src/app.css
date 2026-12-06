@@ -72,7 +72,7 @@
   --sk-border: #2a2a38;
   --sk-text: #f0f0f8;
   --sk-text2: #8888a8;
-  --sk-text3: #555578;
+  --sk-text3: #8080a6;
 
   --sk-accent: #7c6aff;
   --sk-pink: #ff6a8e;
@@ -89,7 +89,7 @@
   --sk-border: #e0dff0;
   --sk-text: #18172c;
   --sk-text2: #6b6893;
-  --sk-text3: #a8a6c8;
+  --sk-text3: #706e96;
   --sk-green: #16a34a;
   --sk-yellow: #d97706;
   --sk-red: #dc2626;
@@ -215,7 +215,7 @@
 
   /* ── Pill tags ── */
   .sk-tag {
-    @apply inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-sk-pill font-mono;
+    @apply inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-sk-pill font-mono;
   }
 
   .sk-tag-violet {
@@ -460,7 +460,7 @@
     --sk-border: #dddddd;
     --sk-text: #111111;
     --sk-text2: #555555;
-    --sk-text3: #999999;
+    --sk-text3: #666666;
   }
 
   html, body {

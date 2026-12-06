@@ -90,7 +90,7 @@
           </div>
           <div class="flex-1">
             <div class="text-sm font-semibold">{newParticipantName || 'Nama Anggota'}</div>
-            <div class="text-[11px] text-sk-text2">Preview</div>
+            <div class="text-xs text-sk-text2">Preview</div>
           </div>
           <button type="button" onclick={handleAdd} class="sk-btn-primary px-3.5 py-2 text-xs"
             ><Icon icon={Plus} size={14} strokeWidth={2.5} /> Tambah</button

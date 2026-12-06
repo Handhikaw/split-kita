@@ -150,13 +150,13 @@
 
     <div class="sk-card p-4 flex items-start gap-2.5">
       <Icon icon={ShieldCheck} size={16} class="text-[#6affd4] flex-shrink-0 mt-0.5" />
-      <p class="text-[11px] text-sk-text2 leading-relaxed">
+      <p class="text-xs text-sk-text2 leading-relaxed">
         Data tagihan yang sudah dibuat sebagai tamu tetap tersimpan dan ikut ke akun ini.
         Login tidak otomatis membuat akun Premium.
       </p>
     </div>
 
-    <p class="text-[11px] text-sk-text3 text-center leading-relaxed">
+    <p class="text-xs text-sk-text3 text-center leading-relaxed">
       Dengan masuk, kamu menyetujui penggunaan akun Google hanya untuk identitas
       (nama, email, foto profil).
     </p>

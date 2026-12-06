@@ -90,7 +90,7 @@
     </div>
 
     <div class="px-5 pb-8">
-      <p class="text-[11px] text-sk-text3 text-center">Identitas tersimpan di device ini saja.</p>
+      <p class="text-xs text-sk-text3 text-center">Identitas tersimpan di device ini saja.</p>
     </div>
   </div>
 </div>

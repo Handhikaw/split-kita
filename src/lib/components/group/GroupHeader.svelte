@@ -54,7 +54,7 @@
 
     <div class="flex items-center gap-2">
       <ThemeToggle />
-      <!-- <span class="sk-tag sk-tag-violet text-[10px] font-bold tracking-wider uppercase"
+      <!-- <span class="sk-tag sk-tag-violet text-[11px] font-bold tracking-wider uppercase"
         ><Icon icon={Sparkles} size={12} /> PRO</span
       > -->
       <!-- {#if onShare}
@@ -92,7 +92,7 @@
         class="flex flex-col items-center gap-1.5 flex-shrink-0 disabled:opacity-60"
       >
         <Avatar name={p.name} grad={p.grad} size="lg" active={activeId === p.id} />
-        <span class="text-[10px] font-medium text-sk-text2">
+        <span class="text-[11px] font-medium text-sk-text2">
           {p.name.length > 5 ? p.name.slice(0, 5) + '…' : p.name}
         </span>
       </button>
@@ -108,7 +108,7 @@
         >
           <Icon icon={Plus} size={20} />
         </div>
-        <span class="text-[10px] font-medium text-sk-text2">
+        <span class="text-[11px] font-medium text-sk-text2">
           Add
         </span>
       </button>

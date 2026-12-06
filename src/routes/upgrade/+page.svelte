@@ -24,7 +24,7 @@
   </header>
 
   <div class="px-5 pt-8 pb-6 text-center animate-fade-up animate-fade-up-1">
-    <div class="sk-tag sk-tag-violet uppercase tracking-[2px] text-[10px] mb-3 inline-flex">
+    <div class="sk-tag sk-tag-violet uppercase tracking-[2px] text-[11px] mb-3 inline-flex">
       <Icon icon={Sparkles} size={11} /> Pro
     </div>
     <h1 class="text-3xl font-extrabold tracking-tight leading-tight mb-2">

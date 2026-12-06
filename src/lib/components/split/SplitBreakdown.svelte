@@ -75,7 +75,7 @@
 
             <div class="flex-1 min-w-0">
               <div class="text-sm font-semibold">{pt.participant.name}</div>
-              <div class="text-[11px] text-sk-text2 font-mono mt-0.5">
+              <div class="text-xs text-sk-text2 font-mono mt-0.5">
                 Item: {formatMoney(pt.itemSubtotal, currency)}
               </div>
             </div>
@@ -88,7 +88,7 @@
           {#if pt.lines.length > 0}
             <div class="mt-3 pt-3 border-t border-sk flex flex-col gap-1.5" transition:slide={{ duration: 200 }}>
               {#each pt.lines as line}
-                <div class="flex justify-between text-[11px]">
+                <div class="flex justify-between text-xs">
                   <span class="text-sk-text2 truncate mr-2">
                     {line.name}
                     <span class="text-sk-text3">×{line.qty}</span>
@@ -99,7 +99,7 @@
                 </div>
               {/each}
               {#if pt.adjustment !== 0}
-                <div class="flex justify-between text-[11px]">
+                <div class="flex justify-between text-xs">
                   <span class="text-sk-text2 truncate mr-2">Pajak + service − diskon</span>
                   <span class="font-mono font-semibold flex-shrink-0">
                     {pt.adjustment > 0 ? '+' : ''}{formatMoney(pt.adjustment, currency)}

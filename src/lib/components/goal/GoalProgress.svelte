@@ -29,7 +29,7 @@
     style="background:radial-gradient(circle,rgba(255,106,142,0.22) 0%,transparent 70%)"
   ></div>
 
-  <div class="flex items-center gap-1.5 text-[11px] font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1.5">
+  <div class="flex items-center gap-1.5 text-xs font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1.5">
     <Icon icon={Target} size={13} /> Terkumpul
   </div>
   <div class="text-[32px] font-bold tracking-tight font-mono">
@@ -46,7 +46,7 @@
         style="width:{percent}%;background:linear-gradient(90deg,#ff6a8e,#7c6aff)"
       ></div>
     </div>
-    <div class="flex justify-between mt-1.5 text-[11px] text-sk-text2 font-mono">
+    <div class="flex justify-between mt-1.5 text-xs text-sk-text2 font-mono">
       <span>{percent}% tercapai</span>
       {#if overTarget}
         <span class="text-[#6affd4] font-bold">Target terlampaui</span>

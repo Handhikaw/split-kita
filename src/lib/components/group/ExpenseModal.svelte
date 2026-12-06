@@ -367,7 +367,7 @@
                 <Icon icon={meta.icon} size={22} />
               </span>
               <span
-                class="text-[9px] font-semibold transition-colors"
+                class="text-[10px] font-semibold transition-colors"
                 class:text-[#7c6aff]={expCategory === cat}
                 class:text-sk-text2={expCategory !== cat}
               >
@@ -392,14 +392,14 @@
             <button
               type="button"
               onclick={splitEvenly}
-              class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
+              class="text-[11px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
             >
               Bagi rata
             </button>
             <button
               type="button"
               onclick={addPayerRow}
-              class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
+              class="text-[11px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all"
             >
               + Pembayar
             </button>
@@ -437,7 +437,7 @@
           </div>
         {/each}
 
-        <p class="text-[11px] text-sk-text3 mt-1">
+        <p class="text-xs text-sk-text3 mt-1">
           Terbayar {formatMoney(payersTotal, currency)} / {formatMoney(expenseTotal, currency)}.
           Nominal kosong = otomatis sisa.
         </p>
@@ -497,7 +497,7 @@
                 <button
                   type="button"
                   onclick={() => assignAllRow(i)}
-                  class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text3 bg-sk-surface hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-150"
+                  class="text-[11px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text3 bg-sk-surface hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-150"
                 >
                   Semua
                 </button>
@@ -506,7 +506,7 @@
                   <button
                     type="button"
                     onclick={() => toggleItemAssignee(i, p.id)}
-                    class="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-sk-pill border transition-all duration-150"
+                    class="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-sk-pill border transition-all duration-150"
                     class:border-[#7c6aff]={assigned}
                     class:bg-[rgba(124,106,255,0.12)]={assigned}
                     class:text-[#7c6aff]={assigned}
@@ -609,7 +609,7 @@
           <Icon icon={Trash2} size={16} />
         </button>
         {#if confirmDelete}
-          <span class="self-center text-[11px] font-semibold text-red-400 flex-shrink-0">Ketuk lagi<br />untuk hapus</span>
+          <span class="self-center text-xs font-semibold text-red-400 flex-shrink-0">Ketuk lagi<br />untuk hapus</span>
         {/if}
       {:else}
         <button type="button" onclick={onClose} class="sk-btn-ghost flex-1 py-3">Batal</button>

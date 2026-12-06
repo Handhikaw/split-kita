@@ -108,14 +108,14 @@
   <!-- Row 3: assignee chips -->
   <div class="flex items-center gap-1.5 flex-wrap mt-2.5">
     {#if item.assignees.length === 0}
-      <span class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-dashed border-yellow-500/50 text-yellow-500">
+      <span class="text-[11px] font-bold px-2 py-1 rounded-sk-pill border border-dashed border-yellow-500/50 text-yellow-500">
         Belum dibagi — pilih peserta
       </span>
     {/if}
     <button
       type="button"
       onclick={() => onAssignAll(item.id)}
-      class="text-[10px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text3 bg-sk-surface2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-150"
+      class="text-[11px] font-bold px-2 py-1 rounded-sk-pill border border-sk text-sk-text3 bg-sk-surface2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-150"
     >
       Semua
     </button>
@@ -130,7 +130,7 @@
           }
           onToggleAssignee(item.id, p.id)
         }}
-        class="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-sk-pill border transition-all duration-150"
+        class="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-sk-pill border transition-all duration-150"
         class:border-[#7c6aff]={assigned}
         class:bg-[rgba(124,106,255,0.12)]={assigned}
         class:text-[#7c6aff]={assigned}

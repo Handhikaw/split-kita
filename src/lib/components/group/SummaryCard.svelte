@@ -22,7 +22,7 @@
     style="background:radial-gradient(circle,rgba(124,106,255,0.2) 0%,transparent 70%)"
   ></div>
 
-  <div class="text-[11px] font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1.5">
+  <div class="text-xs font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1.5">
     Total Pengeluaran
   </div>
   <div class="text-[32px] font-bold tracking-tight mb-3.5 font-mono">
@@ -31,15 +31,11 @@
   <div class="flex gap-5">
     <div>
       <div class="text-sm font-bold font-mono text-[#7c6aff]">{expenseCount}</div>
-      <div class="text-[11px] text-sk-text2">Transaksi</div>
+      <div class="text-xs text-sk-text2">Transaksi</div>
     </div>
     <div>
       <div class="text-sm font-bold font-mono text-[#6affd4]">{formatMoney(perPerson, currency)}</div>
-      <div class="text-[11px] text-sk-text2">Per orang</div>
-    </div>
-    <div>
-      <div class="text-sm font-bold font-mono text-[#fbbf24]">3 hari</div>
-      <div class="text-[11px] text-sk-text2">Durasi</div>
+      <div class="text-xs text-sk-text2">Per orang</div>
     </div>
   </div>
 </div>

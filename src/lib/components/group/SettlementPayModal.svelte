@@ -81,9 +81,9 @@
           class="text-base font-bold"
         />
         {#if tooMuch}
-          <p class="text-[11px] text-red-400 mt-1">Melebihi sisa utang.</p>
+          <p class="text-xs text-red-400 mt-1">Melebihi sisa utang.</p>
         {:else}
-          <p class="text-[11px] text-sk-text3 mt-1">Boleh sebagian, tidak harus penuh.</p>
+          <p class="text-xs text-sk-text3 mt-1">Boleh sebagian, tidak harus penuh.</p>
         {/if}
       </div>
 

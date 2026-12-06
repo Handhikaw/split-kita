@@ -196,7 +196,7 @@
                 </div>
 
                 <span class="flex-1 text-sm font-semibold">{item.name}</span>
-                <span class="text-[11px] font-mono text-sk-text2 flex-shrink-0">×{item.qty}</span>
+                <span class="text-xs font-mono text-sk-text2 flex-shrink-0">×{item.qty}</span>
                 <span class="text-sm font-bold font-mono text-[#7c6aff] flex-shrink-0 ml-1">
                   {formatMoney(item.price, currency)}
                 </span>
@@ -205,7 +205,7 @@
           </div>
 
           {#if adjFound > 0}
-            <p class="text-[11px] text-sk-text2 mt-3 leading-relaxed">
+            <p class="text-xs text-sk-text2 mt-3 leading-relaxed">
               Terdeteksi juga pajak/service/diskon — otomatis terisi bila masih kosong
               (tidak menimpa yang sudah diisi).
             </p>

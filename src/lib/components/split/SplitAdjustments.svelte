@@ -74,5 +74,5 @@
       </div>
     {/each}
   </div>
-  <p class="text-[11px] text-sk-text3 mt-2">Nominal langsung (bukan persen). Total dihitung server.</p>
+  <p class="text-xs text-sk-text3 mt-2">Nominal langsung (bukan persen). Total dihitung server.</p>
 </div>

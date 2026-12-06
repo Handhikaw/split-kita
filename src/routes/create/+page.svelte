@@ -243,7 +243,7 @@
   <div class="px-5 pt-6 pb-6 animate-fade-up animate-fade-up-1">
     <div class="flex items-center gap-2 mb-2">
       <div class="w-1.5 h-1.5 rounded-full bg-[#6affd4] animate-pulse"></div>
-      <span class="text-[11px] font-bold font-mono text-[#7c6aff] uppercase tracking-[2px]">Buat Baru</span>
+      <span class="text-xs font-bold font-mono text-[#7c6aff] uppercase tracking-[2px]">Buat Baru</span>
     </div>
     <h1 class="text-3xl font-extrabold tracking-tight leading-tight mb-2">
       Mulai dari<br>mana dulu?
@@ -309,7 +309,7 @@
                   border border-sk bg-sk-surface2 min-h-[44px] transition-all duration-250">
         {TYPE_META[billType].desc}
       </div>
-      <p class="text-[11px] text-sk-text3 mt-1.5">
+      <p class="text-xs text-sk-text3 mt-1.5">
         {#if billType === 'group'}
           Free: maks. 5 peserta &amp; 15 transaksi, aktif 2 hari.
         {:else if billType === 'goal'}
@@ -342,8 +342,8 @@
           class="sk-input text-base font-bold"
         />
         <div class="flex justify-between mt-1.5">
-          <span class="text-[11px] text-sk-text3">Nama yang mudah dikenali anggota</span>
-          <span class="text-[11px] font-mono transition-colors"
+          <span class="text-xs text-sk-text3">Nama yang mudah dikenali anggota</span>
+          <span class="text-xs font-mono transition-colors"
             class:text-[#fbbf24]={charCount > 35}
             class:text-[#f87171]={charCount >= 40}
             class:text-sk-text3={charCount <= 35}
@@ -364,7 +364,7 @@
             label="Target nominal"
             class="text-base font-bold"
           />
-          <p class="text-[11px] text-sk-text3 mt-1.5">Total dana yang ingin dikumpulkan.</p>
+          <p class="text-xs text-sk-text3 mt-1.5">Total dana yang ingin dikumpulkan.</p>
         </div>
         <div>
           <label for="goalDesc" class="sk-label">Deskripsi</label>
@@ -415,11 +415,11 @@
             class:border-sk={currency !== cur.code}
           >
             <span class="text-lg leading-none">{cur.flag}</span>
-            <span class="text-[11px] font-bold font-mono transition-colors"
+            <span class="text-xs font-bold font-mono transition-colors"
               class:text-[#7c6aff]={currency === cur.code}
               class:text-sk-text2={currency !== cur.code}
             >{cur.code}</span>
-            <span class="text-[9px] text-sk-text3 leading-none">{cur.label}</span>
+            <span class="text-[11px] text-sk-text3 leading-none">{cur.label}</span>
           </button>
         {/each}
       </div>

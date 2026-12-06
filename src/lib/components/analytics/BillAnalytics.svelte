@@ -138,7 +138,7 @@
   <div class="flex items-center justify-between mb-3.5">
     <span class="sk-section-title">Analitik</span>
     {#if canView}
-      <span class="sk-tag sk-tag-violet text-[9px]"><Icon icon={Sparkles} size={10} /> PRO</span>
+      <span class="sk-tag sk-tag-violet text-[10px]"><Icon icon={Sparkles} size={10} /> PRO</span>
     {/if}
   </div>
 
@@ -152,22 +152,22 @@
       </div>
       <div class="flex-1">
         <div class="text-sm font-bold">Analitik khusus Premium</div>
-        <div class="text-[11px] text-sk-text2">Lihat grafik kategori, peserta, dan tren harian.</div>
+        <div class="text-xs text-sk-text2">Lihat grafik kategori, peserta, dan tren harian.</div>
       </div>
       <span class="text-xs font-bold text-[#7c6aff] flex-shrink-0">Pro →</span>
     </a>
   {:else}
     <div class="grid grid-cols-3 gap-2 mb-3">
       <div class="sk-card p-3">
-        <div class="text-[10px] font-mono text-sk-text2 mb-1">TOTAL</div>
+        <div class="text-[11px] font-mono text-sk-text2 mb-1">TOTAL</div>
         <div class="text-sm font-bold font-mono truncate">{formatMoney(total, currency)}</div>
       </div>
       <div class="sk-card p-3">
-        <div class="text-[10px] font-mono text-sk-text2 mb-1">{countLabel.toUpperCase()}</div>
+        <div class="text-[11px] font-mono text-sk-text2 mb-1">{countLabel.toUpperCase()}</div>
         <div class="text-sm font-bold font-mono">{txCount}</div>
       </div>
       <div class="sk-card p-3">
-        <div class="text-[10px] font-mono text-sk-text2 mb-1">{avgLabel.toUpperCase()}</div>
+        <div class="text-[11px] font-mono text-sk-text2 mb-1">{avgLabel.toUpperCase()}</div>
         <div class="text-sm font-bold font-mono truncate">{formatMoney(avg, currency)}</div>
       </div>
     </div>

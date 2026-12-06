@@ -363,7 +363,7 @@
         </button>
       </div>
     {:else if claimedName}
-      <div class="mx-5 mb-4 flex items-center justify-between gap-2 text-[11px] text-sk-text3 no-print">
+      <div class="mx-5 mb-4 flex items-center justify-between gap-2 text-xs text-sk-text3 no-print">
         <span>Masuk sebagai <strong class="text-sk-text2">{claimedName}</strong></span>
         {#if !isOwner && !isExpired}
           <button
@@ -378,7 +378,7 @@
     {/if}
 
     {#if !premium && maxParticipants > 0}
-      <div class="mx-5 mb-4 flex items-center gap-2 text-[11px] font-mono text-sk-text2 no-print">
+      <div class="mx-5 mb-4 flex items-center gap-2 text-xs font-mono text-sk-text2 no-print">
         <span class="px-2 py-1 rounded-sk-pill border border-sk bg-sk-surface2">
           Peserta {participants.length}/{maxParticipants}
         </span>
@@ -461,7 +461,7 @@
   >
     <div class="flex items-center gap-3">
       <div class="flex-1">
-        <div class="text-[10px] font-mono text-sk-text2 mb-0.5">Terkumpul</div>
+        <div class="text-[11px] font-mono text-sk-text2 mb-0.5">Terkumpul</div>
         <div class="text-xl font-extrabold font-mono text-[#6affd4]">
           {formatMoney(collected, bill.currency)}
         </div>

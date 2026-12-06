@@ -536,7 +536,7 @@
         </button>
       </div>
     {:else if claimedName}
-      <div class="mx-5 mb-4 flex items-center justify-between gap-2 text-[11px] text-sk-text3 no-print">
+      <div class="mx-5 mb-4 flex items-center justify-between gap-2 text-xs text-sk-text3 no-print">
         <span>Masuk sebagai <strong class="text-sk-text2">{claimedName}</strong></span>
         {#if !isOwner && !readOnly}
           <button
@@ -563,7 +563,7 @@
         </div>
         <div class="flex-1">
           <div class="text-sm font-semibold text-[#7c6aff]">Scan struk / OCR</div>
-          <div class="text-[11px] text-sk-text2 mt-0.5">Foto struk, item otomatis terdeteksi</div>
+          <div class="text-xs text-sk-text2 mt-0.5">Foto struk, item otomatis terdeteksi</div>
         </div>
         <Icon icon={ChevronDown} size={14} class="text-sk-text3 flex-shrink-0" />
       </button>
@@ -573,7 +573,7 @@
     <div class="px-5 mt-6 animate-fade-up animate-fade-up-2">
       <div class="flex items-center justify-between mb-3.5">
         <span class="sk-section-title">Item Struk</span>
-        <span class="text-[11px] text-sk-text2">{items.length} item</span>
+        <span class="text-xs text-sk-text2">{items.length} item</span>
       </div>
 
       {#if items.length === 0 && drafts.length === 0}
@@ -622,7 +622,7 @@
               <option value={p.id}>{p.name}</option>
             {/each}
           </select>
-          <p class="text-[11px] text-sk-text3 mt-1">Akan tercatat sebagai pembayar.</p>
+          <p class="text-xs text-sk-text3 mt-1">Akan tercatat sebagai pembayar.</p>
         </div>
       </div>
     </div>
@@ -651,12 +651,12 @@
       <div class="flex items-center justify-between mb-3.5">
         <span class="sk-section-title">Saldo & Utang</span>
         <div class="flex items-center gap-2">
-          <span class="text-[11px] text-sk-text2">disederhanakan</span>
+          <span class="text-xs text-sk-text2">disederhanakan</span>
           {#if balances.length > 0}
             <button
               type="button"
               onclick={remindAll}
-              class="text-[11px] font-bold text-[#6affd4] hover:underline"
+              class="text-xs font-bold text-[#6affd4] hover:underline"
             >
               Tagih semua
             </button>
@@ -687,7 +687,7 @@
         >
           <div>
             <div class="text-xs font-semibold mb-0.5 text-sk-text">Unlock Mark as Paid</div>
-            <div class="text-[11px] text-sk-text2">Upgrade ke Pro untuk semua fitur</div>
+            <div class="text-xs text-sk-text2">Upgrade ke Pro untuk semua fitur</div>
           </div>
           <span class="px-3.5 py-2 rounded-lg text-xs font-bold text-white flex-shrink-0" style="background:linear-gradient(135deg,#7c6aff,#ff6a8e)">Pro</span>
         </a>
@@ -698,7 +698,7 @@
       <div class="px-5 mb-7 animate-fade-up animate-fade-up-3">
         <div class="flex items-center justify-between mb-3.5">
           <span class="sk-section-title">Riwayat Pelunasan</span>
-          <span class="text-[11px] text-sk-text2">{bill.settlementPayments.length} pembayaran</span>
+          <span class="text-xs text-sk-text2">{bill.settlementPayments.length} pembayaran</span>
         </div>
         <SettlementHistory
           payments={bill.settlementPayments}
@@ -736,7 +736,7 @@
   >
     <div class="flex items-center gap-3">
       <div class="flex-1">
-        <div class="text-[10px] font-mono text-sk-text2 mb-0.5">Grand Total</div>
+        <div class="text-[11px] font-mono text-sk-text2 mb-0.5">Grand Total</div>
         <div class="text-xl font-extrabold font-mono text-[#7c6aff]">{formatMoney(totalAmount, currency)}</div>
       </div>
       <button type="button" onclick={() => (showShareModal = true)} class="sk-btn-primary px-5 py-3 gap-2">

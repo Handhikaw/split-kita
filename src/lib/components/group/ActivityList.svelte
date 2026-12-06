@@ -18,7 +18,7 @@
     <button
       type="button"
       onclick={() => (open = !open)}
-      class="flex items-center gap-1 text-[11px] font-semibold text-sk-text2 hover:text-[#7c6aff] transition-colors"
+      class="flex items-center gap-1 text-xs font-semibold text-sk-text2 hover:text-[#7c6aff] transition-colors"
       aria-expanded={open}
       aria-label={open ? 'Sembunyikan log' : 'Tampilkan log'}
     >
@@ -49,7 +49,7 @@
               {/if}
             {/each}
           </p>
-          <p class="text-[11px] font-mono text-sk-text3 mt-0.5">{act.time}</p>
+          <p class="text-xs font-mono text-sk-text3 mt-0.5">{act.time}</p>
         </div>
       </div>
     {/each}

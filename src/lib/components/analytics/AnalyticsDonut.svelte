@@ -60,8 +60,8 @@
         {/each}
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center">
-        <span class="text-[9px] text-sk-text3 font-mono uppercase">Total</span>
-        <span class="text-[11px] font-bold font-mono">{formatMoney(total, currency)}</span>
+        <span class="text-[10px] text-sk-text3 font-mono uppercase">Total</span>
+        <span class="text-xs font-bold font-mono">{formatMoney(total, currency)}</span>
       </div>
     </div>
 
@@ -69,8 +69,8 @@
       {#each segments as seg (seg.label)}
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:{seg.color}"></span>
-          <span class="text-[11px] text-sk-text2 truncate flex-1">{seg.label}</span>
-          <span class="text-[11px] font-bold font-mono flex-shrink-0">
+          <span class="text-xs text-sk-text2 truncate flex-1">{seg.label}</span>
+          <span class="text-xs font-bold font-mono flex-shrink-0">
             {total > 0 ? Math.round((seg.value / total) * 100) : 0}%
           </span>
         </div>

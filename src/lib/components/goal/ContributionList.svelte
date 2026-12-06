@@ -42,7 +42,7 @@
             {formatMoney(c.amount, currency)}
           </span>
         </div>
-        <div class="text-[11px] text-sk-text3 flex items-center gap-1.5 mt-0.5">
+        <div class="text-xs text-sk-text3 flex items-center gap-1.5 mt-0.5">
           <span>{formatActivityTime(c.paidAt)}</span>
           {#if c.note}
             <span>·</span>

@@ -33,7 +33,7 @@
             {formatMoney(p.amount, currency)}
           </span>
         </div>
-        <div class="text-[11px] text-sk-text3 flex items-center gap-1.5 mt-0.5">
+        <div class="text-xs text-sk-text3 flex items-center gap-1.5 mt-0.5">
           <span>Lunas {formatActivityTime(p.paidAt)}</span>
           {#if p.note}
             <span>·</span>

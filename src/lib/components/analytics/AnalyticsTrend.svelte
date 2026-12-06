@@ -34,7 +34,7 @@
     </div>
     <div class="flex gap-1 mt-1">
       {#each points as p, i (p.label + i)}
-        <span class="flex-1 text-[8px] text-sk-text3 text-center truncate">{p.label}</span>
+        <span class="flex-1 text-[10px] text-sk-text3 text-center truncate">{p.label}</span>
       {/each}
     </div>
   </div>

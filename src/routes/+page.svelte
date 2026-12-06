@@ -56,7 +56,7 @@
         {#if profile.image}
           <img src={profile.image} alt="" class="w-4 h-4 rounded-full object-cover" referrerpolicy="no-referrer" />
         {:else}
-          <span class="w-4 h-4 rounded-full bg-[#7c6aff] text-white text-[9px] flex items-center justify-center">
+          <span class="w-4 h-4 rounded-full bg-[#7c6aff] text-white text-[10px] flex items-center justify-center">
             {profile.name?.[0]?.toUpperCase() ?? 'U'}
           </span>
         {/if}
@@ -78,7 +78,7 @@
                 animate-fade-up animate-fade-up-1">
 
   <!-- Badge -->
-  <div class="sk-tag sk-tag-violet uppercase tracking-[2px] text-[10px]">
+  <div class="sk-tag sk-tag-violet uppercase tracking-[2px] text-[11px]">
     <Icon icon={Sparkles} size={11} /> Free &amp; Open Source
   </div>
 
@@ -110,7 +110,7 @@
                 border-violet-sk/30">
       <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full
                   bg-[radial-gradient(circle,rgba(124,106,255,0.2)_0%,transparent_70%)] pointer-events-none" />
-      <div class="text-[10px] font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1">
+      <div class="text-[11px] font-semibold font-mono uppercase tracking-widest text-sk-text2 mb-1">
         Total Pengeluaran
       </div>
       <div class="text-3xl font-extrabold tracking-tight mb-3">
@@ -119,15 +119,15 @@
       <div class="flex gap-4">
         <div>
           <div class="text-sm font-bold font-mono text-[#7c6aff]">7</div>
-          <div class="text-[10px] text-sk-text2">Transaksi</div>
+          <div class="text-[11px] text-sk-text2">Transaksi</div>
         </div>
         <div>
           <div class="text-sm font-bold font-mono text-[#6affd4]">Rp694.000</div>
-          <div class="text-[10px] text-sk-text2">Per orang</div>
+          <div class="text-[11px] text-sk-text2">Per orang</div>
         </div>
         <div>
           <div class="text-sm font-bold font-mono text-[#fbbf24]">3 hari</div>
-          <div class="text-[10px] text-sk-text2">Durasi</div>
+          <div class="text-[11px] text-sk-text2">Durasi</div>
         </div>
       </div>
       <!-- Mini avatars -->
@@ -140,7 +140,7 @@
           'linear-gradient(135deg,#fb7185,#c084fc)',
         ] as grad, i}
           <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center
-                      text-[10px] font-bold text-white border-sk-surface"
+                      text-[11px] font-bold text-white border-sk-surface"
                style="background:{grad}">
             {['A','B','C','D','E'][i]}
           </div>
@@ -168,7 +168,7 @@
       <div class="sk-card flex items-center gap-4 p-4">
         <div class="flex-shrink-0 text-[#7c6aff]"><Icon icon={step.icon} size={28} /></div>
         <div class="flex-1">
-          <div class="text-[10px] font-mono font-bold text-[#7c6aff] mb-0.5">{step.n}</div>
+          <div class="text-[11px] font-mono font-bold text-[#7c6aff] mb-0.5">{step.n}</div>
           <div class="text-sm font-bold mb-0.5">{@html step.title}</div>
           <div class="text-xs text-sk-text2 leading-relaxed">{@html step.desc}</div>
         </div>
@@ -247,7 +247,7 @@
       <div class="text-sm font-bold mt-0.5">Pro</div>
       <div>
         <div class="text-2xl font-extrabold font-mono">Rp49.000</div>
-        <div class="text-[10px] text-sk-text2 font-mono">sekali bayar · selamanya</div>
+        <div class="text-[11px] text-sk-text2 font-mono">sekali bayar · selamanya</div>
       </div>
       <ul class="flex flex-col gap-1.5 text-xs text-sk-text2">
         <li class="text-[#6affd4] flex items-center gap-1.5"><Icon icon={Check} size={13} /> Tidak kedaluwarsa</li>

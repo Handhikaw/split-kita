@@ -49,7 +49,7 @@
     <div class="text-right flex items-start gap-1.5">
       <div>
         <div class="text-[15px] font-bold font-mono">{formatMoney(expense.amount, currency)}</div>
-        <div class="text-[11px] font-mono text-sk-text2">{expense.date}</div>
+        <div class="text-xs font-mono text-sk-text2">{expense.date}</div>
       </div>
       <button
         type="button"
@@ -68,7 +68,7 @@
 
   <!-- Footer row -->
   <div class="flex items-center justify-between">
-    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-sk-pill {meta.bgClass} {meta.textClass} inline-flex items-center gap-1">
+    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-sk-pill {meta.bgClass} {meta.textClass} inline-flex items-center gap-1">
       <Icon icon={meta.icon} size={12} /> {expense.category}
     </span>
 
@@ -76,7 +76,7 @@
       <button
         type="button"
         onclick={() => onToggle(expense.id)}
-        class="text-[11px] font-semibold text-[#7c6aff] px-2.5 py-1 rounded-sk-pill border border-[rgba(124,106,255,0.25)] bg-[rgba(124,106,255,0.08)] hover:bg-[rgba(124,106,255,0.15)] transition-all duration-200 inline-flex items-center gap-1"
+        class="text-xs font-semibold text-[#7c6aff] px-2.5 py-1 rounded-sk-pill border border-[rgba(124,106,255,0.25)] bg-[rgba(124,106,255,0.08)] hover:bg-[rgba(124,106,255,0.15)] transition-all duration-200 inline-flex items-center gap-1"
       >
         <Icon icon={expense.expanded ? ChevronUp : ChevronDown} size={12} />
         {expense.expanded ? 'Sembunyikan' : 'Lihat item'}

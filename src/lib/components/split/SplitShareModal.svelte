@@ -151,9 +151,9 @@
         </div>
         <div class="text-right">
           <div class="text-base font-extrabold font-mono text-[#7c6aff]">{formatMoney(total, currency)}</div>
-          <div class="text-[10px] text-sk-text2">{target != null ? 'Terkumpul' : 'Grand Total'}</div>
+          <div class="text-[11px] text-sk-text2">{target != null ? 'Terkumpul' : 'Grand Total'}</div>
           {#if target != null}
-            <div class="text-[10px] text-sk-text3">dari {formatMoney(target, currency)}</div>
+            <div class="text-[11px] text-sk-text3">dari {formatMoney(target, currency)}</div>
           {/if}
         </div>
       </div>
@@ -164,7 +164,7 @@
 
       <div class="flex items-center gap-2 bg-sk-surface2 border border-sk rounded-sk-sm px-3 py-2.5 mb-3">
         <Icon icon={Link2} size={13} strokeWidth={1.75} class="text-sk-text3 flex-shrink-0" />
-        <span class="flex-1 text-[11px] font-mono text-sk-text2 overflow-hidden text-ellipsis whitespace-nowrap">
+        <span class="flex-1 text-xs font-mono text-sk-text2 overflow-hidden text-ellipsis whitespace-nowrap">
           {shareUrl}
         </span>
         <button type="button" onclick={copyLink} class="sk-btn-primary px-2.5 py-1 text-xs gap-1 flex-shrink-0">
@@ -180,7 +180,7 @@
             alt="QR code link tagihan"
             class="w-20 h-20 rounded-lg bg-white p-1 flex-shrink-0"
           />
-          <div class="text-[11px] text-sk-text2 leading-relaxed">
+          <div class="text-xs text-sk-text2 leading-relaxed">
             Scan QR untuk membuka tagihan di HP lain. Cocok saat ketemuan.
           </div>
         </div>
@@ -215,11 +215,11 @@
 
       <div class="mt-4 pt-4 border-t border-sk">
         <div class="flex items-center justify-between mb-2">
-          <div class="text-[11px] font-semibold text-sk-text2 flex items-center gap-1.5">
+          <div class="text-xs font-semibold text-sk-text2 flex items-center gap-1.5">
             <Icon icon={Download} size={12} /> Export
           </div>
           {#if !canExport}
-            <span class="sk-tag sk-tag-violet text-[9px]">PRO</span>
+            <span class="sk-tag sk-tag-violet text-[10px]">PRO</span>
           {/if}
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -255,9 +255,9 @@
           </button>
         </div>
         {#if !canExport}
-          <p class="text-[10px] text-sk-text3 mt-2">Export khusus Premium.</p>
+          <p class="text-[11px] text-sk-text3 mt-2">Export khusus Premium.</p>
         {:else if exportError}
-          <p class="text-[10px] text-red-400 mt-2">{exportError}</p>
+          <p class="text-[11px] text-red-400 mt-2">{exportError}</p>
         {/if}
       </div>
     </div>
