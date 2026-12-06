@@ -225,7 +225,7 @@
 
   <!-- Header -->
   <header class="px-5 pt-12 pb-0 flex items-center justify-between">
-    <a href="/"
+    <a href="/dashboard"
       class="w-9 h-9 flex items-center justify-center rounded-sk-sm
              border border-sk bg-sk-surface text-sk-text2 text-base
              hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-200
@@ -523,7 +523,7 @@
             border-t border-sk backdrop-blur-xl px-5 pt-3.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]
             bg-sk-bg/93">
   <div class="flex gap-2.5">
-    <a href="/"
+    <a href="/dashboard"
       class="w-12 h-12 rounded-sk-sm border border-sk bg-sk-surface2
              flex items-center justify-center text-sk-text2
              hover:border-sk-text2 hover:text-sk-text transition-all no-underline flex-shrink-0"

@@ -11,7 +11,7 @@
 <div class="min-h-dvh pb-16">
   <header class="px-5 pt-12 pb-0 flex items-center justify-between">
     <a
-      href="/"
+      href="/dashboard"
       class="w-9 h-9 flex items-center justify-center rounded-sk-sm border border-sk bg-sk-surface text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all no-underline"
       aria-label="Kembali"
     >

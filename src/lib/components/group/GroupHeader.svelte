@@ -45,7 +45,7 @@
   <!-- Top row (navigasi; tidak ikut cetak) -->
   <div class="flex items-center justify-between mb-5 no-print">
     <a
-      href="/"
+      href="/dashboard"
       class="w-9 h-9 flex items-center justify-center rounded-sk-sm border border-sk bg-sk-surface text-sk-text2 text-base hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all duration-200 no-underline"
       aria-label="Kembali"
     >

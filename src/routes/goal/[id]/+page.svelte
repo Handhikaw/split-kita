@@ -322,7 +322,7 @@
       <p class="text-sm font-semibold">{loadError || 'Patungan tidak ditemukan.'}</p>
       <p class="text-xs text-sk-text2">Pastikan link benar dan backend jalan.</p>
       <button type="button" onclick={() => load()} class="sk-btn-ghost px-5 py-2.5 text-sm">Coba lagi</button>
-      <a href="/" class="text-xs text-sk-text2">← Kembali ke beranda</a>
+      <a href="/dashboard" class="text-xs text-sk-text2">← Kembali ke dashboard</a>
     </div>
   {:else}
     {#if isExpired}
