@@ -4,9 +4,10 @@
   import { onMount } from 'svelte'
   import QRCode from 'qrcode'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { Share2, Plus, Link2, Copy, MessageCircle, Send, CheckCircle2, Download, FileSpreadsheet, FileText, Lock, LoaderCircle } from 'lucide-svelte'
+  import { Share2, Plus, Link2, Copy, MessageCircle, Send, CheckCircle2, Download, Lock, LoaderCircle } from 'lucide-svelte'
   import { formatMoney } from '$lib/money'
   import { toastStore } from '$lib/stores.svelte'
+  import { settingsStore } from '$lib/settings.svelte'
   import { downloadBillExport, type ExportFormat } from '$lib/api/export'
 
   interface Props {
@@ -45,6 +46,8 @@
   let exporting = $state<ExportFormat | null>(null)
   let exportError = $state('')
   let qrDataUrl = $state('')
+  // Default format dari Config (premium); tetap bisa diganti sekali klik.
+  let exportFormat = $state<ExportFormat>(settingsStore.value.export_format)
 
   onMount(() => {
     void QRCode.toDataURL(shareUrl, {
@@ -222,36 +225,37 @@
             <span class="sk-tag sk-tag-violet text-[10px]">PRO</span>
           {/if}
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="flex gap-2">
+          <div class="flex flex-shrink-0 overflow-hidden rounded-sk-sm border border-sk">
+            {#each ['csv', 'pdf'] as const as fmt (fmt)}
+              <button
+                type="button"
+                class="px-3 py-2.5 text-xs font-bold transition-all"
+                class:bg-[#7c6aff]={exportFormat === fmt}
+                class:text-white={exportFormat === fmt}
+                class:text-sk-text2={exportFormat !== fmt}
+                aria-pressed={exportFormat === fmt}
+                onclick={() => (exportFormat = fmt)}
+              >
+                {fmt.toUpperCase()}
+              </button>
+            {/each}
+          </div>
+
           <button
             type="button"
-            onclick={() => handleExport('csv')}
+            onclick={() => handleExport(exportFormat)}
             disabled={exporting != null}
-            class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200 disabled:opacity-50"
+            class="flex flex-1 items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200 disabled:opacity-50"
           >
-            {#if exporting === 'csv'}
+            {#if exporting != null}
               <Icon icon={LoaderCircle} size={13} class="animate-spin" />
             {:else if canExport}
-              <Icon icon={FileSpreadsheet} size={13} strokeWidth={1.75} />
+              <Icon icon={Download} size={13} strokeWidth={1.75} />
             {:else}
               <Icon icon={Lock} size={13} strokeWidth={1.75} />
             {/if}
-            CSV
-          </button>
-          <button
-            type="button"
-            onclick={() => handleExport('pdf')}
-            disabled={exporting != null}
-            class="flex items-center justify-center gap-1.5 py-2.5 rounded-sk-sm border border-sk bg-sk-surface2 text-xs font-semibold text-sk-text2 hover:border-[#7c6aff] hover:text-sk-text transition-all duration-200 disabled:opacity-50"
-          >
-            {#if exporting === 'pdf'}
-              <Icon icon={LoaderCircle} size={13} class="animate-spin" />
-            {:else if canExport}
-              <Icon icon={FileText} size={13} strokeWidth={1.75} />
-            {:else}
-              <Icon icon={Lock} size={13} strokeWidth={1.75} />
-            {/if}
-            PDF
+            Export {exportFormat.toUpperCase()}
           </button>
         </div>
         {#if !canExport}

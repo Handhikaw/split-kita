@@ -1,7 +1,9 @@
 <script lang="ts">
   import Icon from '$lib/components/ui/Icon.svelte'
   import MoneyInput from '$lib/components/ui/MoneyInput.svelte'
-  import { Percent, ReceiptText, UtensilsCrossed } from 'lucide-svelte'
+  import { Sparkles, Percent, ReceiptText, UtensilsCrossed } from 'lucide-svelte'
+  import { getProfile } from '$lib/identity'
+  import { settingsStore } from '$lib/settings.svelte'
 
   export type AdjustmentField = 'discount' | 'tax' | 'serviceCharge'
 
@@ -9,12 +11,57 @@
     discount: number
     tax: number
     serviceCharge: number
+    /** Subtotal item (minor-int) untuk hitung preset persen. */
+    subtotal: number
     currency?: string
     /** Dipanggil saat blur bila nilai berubah (minor-int, null = kosongkan). */
     onCommit: (field: AdjustmentField, value: number | null) => void
   }
 
-  let { discount, tax, serviceCharge, currency = 'IDR', onCommit }: Props = $props()
+  let {
+    discount,
+    tax,
+    serviceCharge,
+    subtotal,
+    currency = 'IDR',
+    onCommit
+  }: Props = $props()
+
+  const premium = getProfile()?.is_premium ?? false
+  const settings = $derived(settingsStore.value)
+
+  function pctLabel(value: number): string {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, '')
+  }
+
+  const presetParts = $derived.by(() => {
+    const parts: string[] = []
+    if (settings.default_tax_percent > 0) parts.push(`PPN ${pctLabel(settings.default_tax_percent)}%`)
+    if (settings.default_service_percent > 0)
+      parts.push(`Service ${pctLabel(settings.default_service_percent)}%`)
+    return parts
+  })
+
+  const canApplyPreset = $derived(
+    premium &&
+      subtotal > 0 &&
+      tax === 0 &&
+      serviceCharge === 0 &&
+      (settings.default_tax_percent > 0 || settings.default_service_percent > 0)
+  )
+
+  function applyPreset() {
+    if (settings.default_tax_percent > 0) {
+      const amount = Math.round((subtotal * settings.default_tax_percent) / 100)
+      tVal = amount
+      onCommit('tax', amount)
+    }
+    if (settings.default_service_percent > 0) {
+      const amount = Math.round((subtotal * settings.default_service_percent) / 100)
+      sVal = amount
+      onCommit('serviceCharge', amount)
+    }
+  }
 
   // Draft lokal + resync server saat tidak diedit (pola MoneyInput).
   let editing = $state(false)
@@ -52,6 +99,17 @@
 
 <div class="px-5 mt-6 animate-fade-up animate-fade-up-4">
   <span class="sk-section-title block mb-3">Penyesuaian</span>
+
+  {#if canApplyPreset}
+    <button
+      type="button"
+      class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#7c6aff] transition-colors hover:underline"
+      onclick={applyPreset}
+    >
+      <Icon icon={Sparkles} size={12} />
+      Pakai default: {presetParts.join(' · ')}
+    </button>
+  {/if}
 
   <div class="sk-card divide-y divide-[var(--sk-border)]">
     {#each ROWS as row}

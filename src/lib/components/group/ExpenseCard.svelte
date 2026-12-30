@@ -5,6 +5,7 @@
   import Icon from '$lib/components/ui/Icon.svelte'
   import { Check, ChevronDown, ChevronUp, Pencil } from 'lucide-svelte'
   import { categoryMeta } from '$lib/types'
+  import { formatDateDisplay } from '$lib/time'
   import type { Expense } from '$lib/types'
 
   interface Props {
@@ -49,7 +50,7 @@
     <div class="text-right flex items-start gap-1.5">
       <div>
         <div class="text-[15px] font-bold font-mono">{formatMoney(expense.amount, currency)}</div>
-        <div class="text-xs font-mono text-sk-text2">{expense.date}</div>
+        <div class="text-xs font-mono text-sk-text2">{formatDateDisplay(expense.date)}</div>
       </div>
       <button
         type="button"

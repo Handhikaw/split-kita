@@ -4,28 +4,64 @@
  */
 
 // ─── Theme ───────────────────────────────────────────────
+export type ThemeMode = 'dark' | 'light' | 'system'
+
 export const theme = (() => {
-  let dark = $state(true)
+  let mode = $state<ThemeMode>('dark')
+  let systemDark = $state(true)
+  let media: MediaQueryList | null = null
+
+  function isDarkNow(): boolean {
+    return mode === 'system' ? systemDark : mode === 'dark'
+  }
+
+  function apply() {
+    if (typeof document === 'undefined') return
+    document.documentElement.classList.toggle('dark', isDarkNow())
+    document.documentElement.classList.toggle('light', !isDarkNow())
+  }
+
+  function setMode(next: ThemeMode) {
+    mode = next
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('sk-theme', next)
+      } catch {
+        // private mode / storage penuh — abaikan.
+      }
+    }
+    apply()
+  }
 
   function toggle() {
-    dark = !dark
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', dark)
-      document.documentElement.classList.toggle('light', !dark)
-    }
+    setMode(isDarkNow() ? 'light' : 'dark')
   }
 
   function init() {
     if (typeof window === 'undefined') return
-    const stored = localStorage.getItem('sk-theme')
-    dark = stored ? stored === 'dark' : true
-    document.documentElement.classList.toggle('dark', dark)
-    document.documentElement.classList.toggle('light', !dark)
+
+    try {
+      const stored = localStorage.getItem('sk-theme')
+      if (stored === 'dark' || stored === 'light' || stored === 'system') mode = stored
+    } catch {
+      // ignore
+    }
+
+    media = window.matchMedia('(prefers-color-scheme: dark)')
+    systemDark = media.matches
+    media.addEventListener('change', (e) => {
+      systemDark = e.matches
+      if (mode === 'system') apply()
+    })
+
+    apply()
   }
 
   return {
-    get isDark() { return dark },
+    get isDark() { return isDarkNow() },
+    get mode(): ThemeMode { return mode },
     toggle,
+    setMode,
     init,
   }
 })()

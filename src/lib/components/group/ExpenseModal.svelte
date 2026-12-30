@@ -7,6 +7,7 @@
   import MoneyInput from '$lib/components/ui/MoneyInput.svelte'
   import { X, Plus, Check, ClipboardList, ReceiptText, Trash2 } from 'lucide-svelte'
   import { categoryMeta, DEFAULT_CATEGORY_NAMES } from '$lib/types'
+  import { settingsStore } from '$lib/settings.svelte'
   import type { Expense, ExpenseItem, Participant } from '$lib/types'
 
   export interface ExpensePayerDraft {
@@ -63,6 +64,15 @@
   }: Props = $props()
 
   const isEditing = $derived(editing != null)
+
+  // Kategori favorit (premium) tampil lebih dulu; sisanya urutan server.
+  const orderedCategories = $derived.by(() => {
+    const list = categories?.length ? categories : DEFAULT_CATEGORY_NAMES
+    const favorites = settingsStore.value.favorite_categories
+    if (favorites.length === 0) return list
+    const rank = new Map(favorites.map((name, index) => [name, index]))
+    return [...list].sort((a, b) => (rank.get(a) ?? 999) - (rank.get(b) ?? 999))
+  })
 
   // Snapshot sekali saat mount (modal remount tiap dibuka via {#if},
   // jadi editing dijamin tidak berubah selama hidup komponen).
@@ -350,7 +360,7 @@
       <div>
         <span class="sk-label" id="expCategoryLabel">Kategori</span>
         <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="expCategoryLabel">
-          {#each categories as cat}
+          {#each orderedCategories as cat}
             {@const meta = categoryMeta(cat)}
             <button
               type="button"

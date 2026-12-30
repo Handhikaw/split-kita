@@ -3,12 +3,19 @@
   import { onMount } from 'svelte'
   import { dev } from '$app/environment'
   import { theme } from '$lib/stores.svelte'
+  import { loadSettings } from '$lib/settings.svelte'
   import Toast from '$lib/components/ui/Toast.svelte'
 
   let { children } = $props()
 
   onMount(() => {
     theme.init()
+
+    // Tema tersimpan di akun (lintas device). Kalau kosong, pakai lokal.
+    void (async () => {
+      const settings = await loadSettings()
+      if (settings.theme) theme.setMode(settings.theme)
+    })()
 
     // PWA: register the service worker in production builds only.
     if (!dev && 'serviceWorker' in navigator) {

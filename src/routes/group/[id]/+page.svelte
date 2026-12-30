@@ -16,6 +16,7 @@
   import { wheelX, dragX, fadeX } from '$lib/actions'
   import { Plus, Sparkles, TriangleAlert, RotateCw, UserRoundPlus, Share2, Users } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
+  import { settingsStore } from '$lib/settings.svelte'
   import { formatMoney } from '$lib/money'
   import { ApiError, toUserMessage } from '$lib/api/client'
   import {
@@ -245,17 +246,39 @@
   function remindBill(id: number) {
     const bal = balances.find((b) => b.id === id)
     if (!bal || !bill) return
-    const text = `Hai ${bal.from}, kamu punya utang ${formatMoney(bal.amount, bill.currency)} untuk ${bal.to} di "${bill.name}". Buka: ${shareUrl}`
+
+    const prefs = settingsStore.value
+    const nominal = prefs.reminder_include_amount
+      ? formatMoney(bal.amount, bill.currency)
+      : ''
+
+    const text =
+      prefs.reminder_tone === 'formal'
+        ? nominal
+          ? `Pengingat: ${bal.from} memiliki kewajiban ${nominal} kepada ${bal.to} pada tagihan "${bill.name}". Buka: ${shareUrl}`
+          : `Pengingat: ${bal.from} memiliki kewajiban pada tagihan "${bill.name}" kepada ${bal.to}. Buka: ${shareUrl}`
+        : nominal
+          ? `Hai ${bal.from}, kamu punya utang ${nominal} untuk ${bal.to} di "${bill.name}". Buka: ${shareUrl}`
+          : `Hai ${bal.from}, ada tagihan yang perlu kamu selesaikan untuk ${bal.to} di "${bill.name}". Buka: ${shareUrl}`
+
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
   }
 
   function remindAll() {
     if (!bill || balances.length === 0) return
+
+    const prefs = settingsStore.value
     const cur = bill.currency
-    const lines = balances.map(
-      (b) => `- ${b.from} → ${b.to}: ${formatMoney(b.amount, cur)}`
+    const lines = balances.map((b) =>
+      prefs.reminder_include_amount
+        ? `- ${b.from} → ${b.to}: ${formatMoney(b.amount, cur)}`
+        : `- ${b.from} → ${b.to}`
     )
-    const text = `Tagihan "${bill.name}":\n${lines.join('\n')}\n\nBuka: ${shareUrl}`
+    const header =
+      prefs.reminder_tone === 'formal'
+        ? `Pengingat tagihan "${bill.name}":`
+        : `Tagihan "${bill.name}":`
+    const text = `${header}\n${lines.join('\n')}\n\nBuka: ${shareUrl}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
   }
 

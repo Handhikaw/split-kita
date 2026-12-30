@@ -4,7 +4,7 @@
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet, LogOut, UserRound } from 'lucide-svelte'
+  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet, LogOut, UserRound, Settings } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
   import { formatMoney, parseBackendAmount } from '$lib/money'
   import { formatActivityTime } from '$lib/time'
@@ -127,6 +127,13 @@
       <span class="text-sk-text3 font-mono font-normal text-xs ml-1.5">dashboard</span>
     </div>
     <div class="flex items-center gap-2">
+      <a
+        href="/settings"
+        class="w-9 h-9 rounded-sk-sm border border-sk flex items-center justify-center text-sk-text2 hover:border-[#7c6aff] hover:text-[#7c6aff] transition-all no-underline"
+        aria-label="Pengaturan"
+      >
+        <Icon icon={Settings} size={17} />
+      </a>
       <ThemeToggle />
       <a href="/create" class="sk-btn-primary text-xs px-4 py-2" aria-label="Buat tagihan baru">
         <Icon icon={Plus} size={14} strokeWidth={2.5} />

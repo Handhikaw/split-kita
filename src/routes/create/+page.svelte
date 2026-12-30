@@ -7,14 +7,18 @@
   import { ArrowLeft, Check, LoaderCircle, ReceiptText, Target, Users } from 'lucide-svelte'
   import Avatar from '$lib/components/ui/Avatar.svelte'
   import MoneyInput from '$lib/components/ui/MoneyInput.svelte'
+  import CurrencyPicker from '$lib/components/ui/CurrencyPicker.svelte'
   import GradientPicker from '$lib/components/ui/GradientPicker.svelte'
   import { toastStore, GRADIENTS } from '$lib/stores.svelte'
   import { formatMoney } from '$lib/money'
+  import { formatDateDisplay } from '$lib/time'
   import { ApiError, toUserMessage } from '$lib/api/client'
   import { createGroupBill, getGroupBill, joinGroupBill, upsertParticipantApi } from '$lib/api/group'
   import { createGoalBill } from '$lib/api/goal'
   import { createSplitBill } from '$lib/api/split'
-  import { ensureAuth, getUserId, setClaimedParticipant } from '$lib/identity'
+  import { ensureAuth, getProfile, getUserId, setClaimedParticipant } from '$lib/identity'
+  import { loadSettings } from '$lib/settings.svelte'
+  import { lastUsedCurrency } from '$lib/currencies'
   import type { BillType, Currency } from '$lib/types'
 
   // ── State ──────────────────────────────────────────────
@@ -39,25 +43,23 @@
 
   onMount(() => {
     const type = page.url.searchParams.get('type')
-    if (type === 'split' || type === 'group' || type === 'goal') {
+    const explicitType = type === 'split' || type === 'group' || type === 'goal'
+    if (explicitType) {
       billType = type
     }
-  })
 
-  const CURRENCIES: { code: Currency; flag: string; label: string }[] = [
-    { code: 'IDR', flag: '🇮🇩', label: 'Rupiah' },
-    { code: 'USD', flag: '🇺🇸', label: 'Dollar' },
-    { code: 'SGD', flag: '🇸🇬', label: 'S. Dollar' },
-    { code: 'MYR', flag: '🇲🇾', label: 'Ringgit' },
-    { code: 'EUR', flag: '🇪🇺', label: 'Euro' },
-    { code: 'GBP', flag: '🇬🇧', label: 'Pound' },
-    { code: 'JPY', flag: '🇯🇵', label: 'Yen' },
-    { code: 'THB', flag: '🇹🇭', label: 'Baht' },
-    { code: 'AUD', flag: '🇦🇺', label: 'Aus Dollar' },
-    { code: 'CAD', flag: '🇨🇦', label: 'Can Dollar' },
-    { code: 'CNY', flag: '🇨🇳', label: 'Yuan' },
-    { code: 'KRW', flag: '🇰🇷', label: 'Won' },
-  ]
+    // Urutan default: setting premium -> terakhir dipakai -> IDR/split.
+    void (async () => {
+      const profile = getProfile()
+      if (profile?.is_premium) {
+        const settings = await loadSettings()
+        if (!explicitType) billType = settings.default_bill_type
+        currency = settings.default_currency
+      } else {
+        currency = lastUsedCurrency()
+      }
+    })()
+  })
 
   const TYPE_META = {
     split: {
@@ -403,26 +405,7 @@
         Mata Uang
       </div>
 
-      <div class="grid grid-cols-4 gap-2">
-        {#each CURRENCIES as cur}
-          <button
-            type="button"
-            onclick={() => currency = cur.code}
-            class="flex flex-col items-center gap-1 py-2.5 px-1.5 rounded-sk-sm
-                   border-[1.5px] cursor-pointer transition-all duration-200 bg-sk-surface2"
-            class:border-[#7c6aff]={currency === cur.code}
-            class:bg-[rgba(124,106,255,0.10)]={currency === cur.code}
-            class:border-sk={currency !== cur.code}
-          >
-            <span class="text-lg leading-none">{cur.flag}</span>
-            <span class="text-xs font-bold font-mono transition-colors"
-              class:text-[#7c6aff]={currency === cur.code}
-              class:text-sk-text2={currency !== cur.code}
-            >{cur.code}</span>
-            <span class="text-[11px] text-sk-text3 leading-none">{cur.label}</span>
-          </button>
-        {/each}
-      </div>
+      <CurrencyPicker id="currency" bind:value={currency} />
     </div>
 
     <!-- ── 4. CREATOR ── -->
@@ -500,7 +483,7 @@
             {/if}
             {#if billType !== 'goal' && dateStart}
               <span class="sk-tag sk-tag-yellow">
-                {new Date(dateStart).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}
+                {formatDateDisplay(dateStart)}
               </span>
             {/if}
           </div>

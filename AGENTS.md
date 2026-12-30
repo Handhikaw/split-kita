@@ -41,8 +41,9 @@ Penting soal tsconfig:
 ## 4. Struktur
 
 ```
-src/routes/            /, /login, /dashboard, /create, /split/[id],
-                       /group (redirect), /group/[id], /goal/[id], /upgrade, /health
+src/routes/            /, /login, /dashboard, /create, /settings,
+                       /split/[id], /group (redirect), /group/[id],
+                       /goal/[id], /upgrade, /health
 src/lib/api/           client.ts (fetch + X-API-Key), config.ts (BASE URL),
                        split.ts, group.ts, goal.ts, bills.ts, settlement.ts,
                        activity.ts, export.ts
@@ -67,6 +68,8 @@ static/                manifest, icons, offline.html, robots.txt
   `sk-claim-<publicId>`.
 - Premium dihitung backend dari `users.role = 'PREMIUM'` (bukan dari isi token).
 - CORS backend harus allow origin frontend **persis** + header `X-Anonymous-Id`.
+- Settings akun: `GET/PUT /api/me/settings` (currency default & favorit = premium).
+  Spesifikasi lengkap di `docs/SETTINGS.md`.
 
 ## 6. Aturan Uang
 

@@ -411,12 +411,6 @@ export async function resolveCategoryId(
 // Semua amount backend = string (major unit untuk currency berdesimal)
 // -> parseBackendAmount (tanpa float).
 
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-}
-
 function mapCategory(c: string | null): string {
   const name = (c ?? '').trim()
   return name ? name : 'Lainnya'
@@ -490,7 +484,7 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
         amount: parseBackendAmount(e.amount, dto.currency),
         payer: e.created_by || '?',
         category: mapCategory(e.category),
-        date: formatDate(e.created_at),
+        date: e.created_at,
         isDetail: items.length > 0,
         items,
         createdAt: e.created_at,
