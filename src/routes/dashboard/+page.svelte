@@ -4,13 +4,14 @@
   import { onMount } from 'svelte'
   import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte'
   import Icon from '$lib/components/ui/Icon.svelte'
-  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet, LogOut, UserRound, Settings } from 'lucide-svelte'
+  import { ReceiptText, Users, Target, Plus, ChevronRight, RotateCw, Wallet, LogOut, UserRound, Settings, Trash2, Unlink, LoaderCircle } from 'lucide-svelte'
   import { toastStore } from '$lib/stores.svelte'
   import { formatMoney, parseBackendAmount } from '$lib/money'
   import { formatActivityTime } from '$lib/time'
   import { ApiError, toUserMessage } from '$lib/api/client'
-  import { getMyBills, type MyBillDto } from '$lib/api/bills'
+  import { deleteBill, getMyBills, type MyBillDto } from '$lib/api/bills'
   import {
+    clearClaim,
     ensureAuth,
     fetchMe,
     getAccessToken,
@@ -24,6 +25,27 @@
   let loadError = $state('')
   let profile = $state<UserProfile | null>(null)
   let activeKind = $state<'all' | 'split' | 'group' | 'goal'>('all')
+  let deleteTarget = $state<MyBillDto | null>(null)
+  let deleting = $state(false)
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return
+    const target = deleteTarget
+    deleting = true
+    try {
+      const res = await deleteBill(target.public_id)
+      bills = bills.filter((b) => b.public_id !== target.public_id)
+      clearClaim(target.public_id)
+      deleteTarget = null
+      toastStore.show(
+        res.action === 'unbound' ? '✓ Tagihan dilepas dari akunmu' : '✓ Tagihan dihapus'
+      )
+    } catch (e) {
+      toastStore.show(toUserMessage(e))
+    } finally {
+      deleting = false
+    }
+  }
 
   const KIND_TABS = [
     { id: 'all', label: 'Semua' },
@@ -283,10 +305,11 @@
               goalTarget != null && goalTarget > 0 && goalCollected != null
                 ? Math.min(100, Math.round((goalCollected / goalTarget) * 100))
                 : 0}
-            <a
-              href={hrefOf(b)}
-              class="sk-card sk-card-hover p-4 flex items-center gap-3 no-underline"
-            >
+            <div class="sk-card sk-card-hover p-4 flex items-center gap-2">
+              <a
+                href={hrefOf(b)}
+                class="flex flex-1 min-w-0 items-center gap-3 no-underline"
+              >
               <div
                 class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
                 class:bg-[rgba(124,106,255,0.12)]={b.kind === 'split'}
@@ -339,12 +362,90 @@
                     {net > 0 ? '+' : ''}{formatMoney(net, b.currency)}
                   </div>
                 {/if}
-                <Icon icon={ChevronRight} size={15} class="text-sk-text3 ml-auto mt-1" />
-              </div>
-            </a>
+                  <Icon icon={ChevronRight} size={15} class="text-sk-text3 ml-auto mt-1" />
+                </div>
+              </a>
+
+              {#if b.can_delete || b.can_unbind}
+                <button
+                  type="button"
+                  class="w-9 h-9 flex-shrink-0 rounded-lg border border-sk flex items-center justify-center transition-all"
+                  class:text-sk-text3={!b.can_delete}
+                  class:hover:text-red-400={b.can_delete}
+                  class:hover:border-red-400={b.can_delete}
+                  class:hover:text-[#7c6aff]={!b.can_delete}
+                  class:hover:border-[#7c6aff]={!b.can_delete}
+                  aria-label={b.can_delete ? 'Hapus tagihan' : 'Lepas tagihan dari akun'}
+                  title={b.can_delete ? 'Hapus tagihan' : 'Lepas dari akun'}
+                  onclick={() => (deleteTarget = b)}
+                >
+                  <Icon icon={b.can_delete ? Trash2 : Unlink} size={15} />
+                </button>
+              {/if}
+            </div>
           {/each}
         </div>
       {/if}
     </div>
   {/if}
 </div>
+
+{#if deleteTarget}
+  <div
+    class="sk-sheet-overlay"
+    role="presentation"
+    onclick={(e) => {
+      if (e.target === e.currentTarget && !deleting) deleteTarget = null
+    }}
+  >
+    <div
+      class="sk-sheet sk-card"
+      role="dialog"
+      aria-modal="true"
+      aria-label={deleteTarget.can_delete ? 'Hapus tagihan' : 'Lepas tagihan'}
+    >
+      <div class="mx-auto mt-3 h-1 w-9 rounded-full bg-sk-border"></div>
+
+      <div class="p-5">
+        <h2 class="text-base font-bold mb-2">
+          {deleteTarget.can_delete ? 'Hapus tagihan?' : 'Lepas tagihan dari akun?'}
+        </h2>
+        <p class="text-xs text-sk-text2 leading-relaxed mb-5">
+          {#if deleteTarget.can_delete}
+            Tagihan <strong class="text-sk-text">{deleteTarget.title}</strong> beserta semua
+            pengeluaran, peserta, dan riwayat pelunasan akan dihapus permanen. Link share jadi
+            tidak bisa dibuka.
+          {:else}
+            Tagihan <strong class="text-sk-text">{deleteTarget.title}</strong> akan dilepas dari
+            akunmu. Tagihan tetap ada untuk peserta lain; kamu tidak melihatnya di dashboard
+            sampai claim ulang lewat link.
+          {/if}
+        </p>
+
+        <div class="flex gap-2.5">
+          <button
+            type="button"
+            class="sk-btn-ghost flex-1 py-3"
+            disabled={deleting}
+            onclick={() => (deleteTarget = null)}
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="flex-1 py-3 rounded-sk-sm font-bold text-sm text-white transition-all disabled:opacity-50"
+            style="background:{deleteTarget.can_delete ? '#f87171' : '#7c6aff'}"
+            disabled={deleting}
+            onclick={confirmDelete}
+          >
+            {#if deleting}
+              <Icon icon={LoaderCircle} size={14} class="inline animate-spin" />
+            {:else}
+              {deleteTarget.can_delete ? 'Hapus' : 'Lepas'}
+            {/if}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+{/if}

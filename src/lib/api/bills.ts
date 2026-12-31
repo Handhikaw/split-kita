@@ -19,9 +19,25 @@ export interface MyBillDto {
   read_only: boolean
   expired_at: string | null
   updated_at: string
+  /** Saya pembuat bill -> boleh hapus permanen. */
+  can_delete: boolean
+  /** Saya peserta (bukan pembuat) -> hanya bisa unbind. */
+  can_unbind: boolean
+}
+
+export interface DeleteBillResult {
+  action: 'deleted' | 'unbound'
 }
 
 /** Daftar bill milik user (pembuat ATAU peserta). Butuh login (token). */
 export function getMyBills(limit = 20) {
   return apiFetch<MyBillDto[]>(`/api/me/bills?limit=${limit}`, { auth: true })
+}
+
+/** Hapus permanen (owner) atau lepas dari akun (peserta non-owner). */
+export function deleteBill(publicId: string) {
+  return apiFetch<DeleteBillResult>(`/api/bills/${encodeURIComponent(publicId)}`, {
+    method: 'DELETE',
+    auth: true
+  })
 }
