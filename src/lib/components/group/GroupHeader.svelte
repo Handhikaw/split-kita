@@ -45,7 +45,7 @@
   }: Props = $props()
 </script>
 
-<header class="sticky top-0 z-40 px-5 pt-5 pb-0 backdrop-blur-xl bg-sk-bg/88">
+<header class="px-5 pt-5 pb-0 md:sticky md:top-0 md:z-40 md:backdrop-blur-xl md:bg-sk-bg/88">
   <!-- Top row (navigasi; tidak ikut cetak) -->
   <div class="flex items-center justify-between mb-5 no-print">
     <a
