@@ -386,6 +386,7 @@
           public_id: publicId,
           title: draft.name,
           type: draft.isDetail ? 'DETAIL' : 'SIMPLE',
+          date: draft.date,
           // Contoh kontrak DETAIL tidak kirim amount (dihitung dari items).
           ...(draft.isDetail ? {} : { amount: draft.amount }),
           ...(category != null ? { category } : {}),
@@ -461,6 +462,7 @@
         target.id,
         {
           title: draft.name,
+          date: draft.date,
           // DETAIL: amount diabaikan BE (resync dari items).
           ...(draft.isDetail ? {} : { amount: draft.amount }),
           ...(category != null ? { category } : {}),

@@ -46,6 +46,7 @@ export interface SplitBillDto {
   status: string
   name: string
   currency: string
+  date?: string
   total_amount: string
   tax: string
   service_charge: string
@@ -65,6 +66,8 @@ export interface SplitBillDto {
 export interface CreateSplitBillInput {
   title: string
   currency: string
+  /** Tanggal pengeluaran yyyy-mm-dd. */
+  date?: string
   creator_name?: string
 }
 
@@ -107,6 +110,8 @@ export interface SplitBillView {
   name: string
   currency: string
   status: string
+  /** Tanggal pengeluaran yyyy-mm-dd. */
+  date: string
   plan: string
   readOnly: boolean
   viewerIsPremium: boolean
@@ -198,6 +203,7 @@ export function mapSplitBill(dto: SplitBillDto): SplitBillView {
     name: dto.name,
     currency: cur,
     status: dto.status,
+    date: dto.date ?? '',
     plan: dto.plan ?? 'free',
     readOnly: dto.read_only ?? false,
     viewerIsPremium: dto.viewer_is_premium ?? false,

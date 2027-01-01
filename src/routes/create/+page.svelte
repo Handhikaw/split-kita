@@ -177,6 +177,7 @@
         const res = await createSplitBill({
           title: title.trim(),
           currency,
+          ...(dateStart ? { date: dateStart } : {}),
           creator_name: creator
         })
 

@@ -4,6 +4,7 @@
   import Icon from '$lib/components/ui/Icon.svelte'
   import { wheelX, dragX, fadeX } from '$lib/actions'
   import { ArrowLeft, Plus, Palmtree, Users, ReceiptText } from 'lucide-svelte'
+  import { formatDateDisplay } from '$lib/time'
   import type { Participant } from '$lib/types'
 
   /** Ikon judul per halaman: group = Users, split = ReceiptText. */
@@ -16,6 +17,8 @@
     onAddClick: () => void
     title?: string
     code?: string
+    /** Tanggal pengeluaran (yyyy-mm-dd) untuk bill satu expense (split). */
+    date?: string
     /** Ikon di samping judul. Default Palmtree. */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     titleIcon?: any
@@ -34,6 +37,7 @@
     onAddClick,
     title = 'Liburan Bali 2025',
     code = '',
+    date = '',
     titleIcon = Palmtree,
     itemCount = 0,
     unitLabel = 'item',
@@ -74,7 +78,7 @@
     <Icon icon={titleIcon} size={22} /> {title}
   </div>
   <div class="text-xs font-mono tracking-wide text-sk-text2 mb-4">
-    {#if code}{code} · {/if}{participants.length} anggota · {itemCount} {unitLabel}
+    {#if code}{code} · {/if}{#if date}{formatDateDisplay(date)} · {/if}{participants.length} anggota · {itemCount} {unitLabel}
   </div>
 
   <!-- Participant: scroll horizontal (touch native, mouse via wheelX + dragX, fade via fadeX) -->

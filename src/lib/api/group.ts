@@ -29,6 +29,7 @@ interface GroupExpenseDto {
   charge: string
   category: string | null
   created_by: string | null
+  date?: string | null
   created_at: string
   participants: ExpenseParticipantDto[] | null
   payments: { participant_id: number; name: string; amount: string }[] | null
@@ -214,6 +215,8 @@ export function upsertParticipantApi(
 
 export interface UpdateExpenseInput {
   title?: string
+  /** Tanggal pengeluaran yyyy-mm-dd. */
+  date?: string
   /** Minor-int; diserialkan jadi major string. SIMPLE saja (DETAIL diabaikan BE). */
   amount?: number
   /** Minor-int nominal (bukan persen); diserialkan jadi major string. */
@@ -302,6 +305,8 @@ export interface CreateExpenseInput {
   public_id: string
   title: string
   type: 'SIMPLE' | 'DETAIL'
+  /** Tanggal pengeluaran yyyy-mm-dd. */
+  date?: string
   /** Minor-int (rupiah/sen); diserialkan jadi major string sesuai currency. */
   amount?: number
   category?: number
@@ -314,6 +319,7 @@ export interface CreateExpenseResult {
   id: number
   title: string
   type: string
+  date?: string
   amount: string
   category: number
   created_by: number
@@ -484,7 +490,7 @@ export function mapGroupBill(dto: GroupBillDto): GroupBillView {
         amount: parseBackendAmount(e.amount, dto.currency),
         payer: e.created_by || '?',
         category: mapCategory(e.category),
-        date: e.created_at,
+        date: (e.date || e.created_at).slice(0, 10),
         isDetail: items.length > 0,
         items,
         createdAt: e.created_at,

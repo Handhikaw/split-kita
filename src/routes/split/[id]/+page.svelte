@@ -547,6 +547,7 @@
       title={bill.name}
       titleIcon={ReceiptText}
       code={publicId.toUpperCase()}
+      date={bill.date}
       itemCount={items.length}
     />
 

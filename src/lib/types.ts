@@ -61,6 +61,7 @@ export interface Expense {
   payer: string
   /** Nama kategori apa adanya dari backend (bisa custom). */
   category: string
+  /** Tanggal pengeluaran (yyyy-mm-dd). */
   date: string
   isDetail: boolean
   items: ExpenseItem[]

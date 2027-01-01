@@ -74,6 +74,11 @@
     return [...list].sort((a, b) => (rank.get(a) ?? 999) - (rank.get(b) ?? 999))
   })
 
+  function todayInputDate(): string {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
   // Snapshot sekali saat mount (modal remount tiap dibuka via {#if},
   // jadi editing dijamin tidak berubah selama hidup komponen).
   function snapshot() {
@@ -93,6 +98,7 @@
       name: e?.name ?? '',
       amount: e && !e.isDetail ? e.amount : null,
       category: e?.category ?? '',
+      date: (e?.date ?? '').slice(0, 10) || todayInputDate(),
       payerId,
       splitAll: !narrowed,
       assigned: Object.fromEntries(
@@ -121,7 +127,7 @@
   let expCategory = $state(snap.category)
   let expPayerId = $state(snap.payerId)
   const legacyMultiPayer = $derived((editing?.payments?.length ?? 0) > 1)
-  let expDate = $state(new Date().toISOString().split('T')[0])
+  let expDate = $state(snap.date)
   let expSplitAll = $state(snap.splitAll)
   let expAssigned = $state<Record<string, boolean>>(snap.assigned)
 
@@ -199,6 +205,10 @@
     }
     if (!payerName) {
       toastStore.show('Pilih pembayar dulu')
+      return
+    }
+    if (!expDate) {
+      toastStore.show('Tanggal belum diisi')
       return
     }
     const payers = [{ participantId: expPayerId, name: payerName, amount }]
